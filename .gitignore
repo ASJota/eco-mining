@@ -1,0 +1,14 @@
+# Ambiente e configuracoes locais
+.env
+.env.local
+config/local.php
+
+# Sistema operacional e editores
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Logs e temporarios
+*.log
+tmp/

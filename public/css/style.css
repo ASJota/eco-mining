@@ -1,0 +1,57 @@
+/* EcoMining — Monitoramento Ambiental e Reflorestamento */
+
+html,
+body {
+    height: 100%;
+    margin: 0;
+}
+
+.custom-scroll::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+
+.custom-scroll::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.custom-scroll::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 9999px;
+}
+
+.sidebar-scroll::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.25);
+}
+
+.nav-item {
+    color: #dcfce7;
+    transition: all 0.15s ease;
+}
+
+.nav-item:hover {
+    background-color: rgba(255, 255, 255, 0.1);
+    color: #ffffff;
+}
+
+.nav-item.active {
+    background-color: #166534;
+    color: #ffffff;
+    box-shadow: inset 3px 0 0 #4ade80;
+    font-weight: 600;
+}
+
+.basemap-btn {
+    color: #475569;
+}
+
+.basemap-btn.active {
+    background-color: #14532d;
+    color: #ffffff;
+    font-weight: 600;
+}
+
+.leaflet-container {
+    font-family: 'Inter', sans-serif;
+    z-index: 1;
+}
