@@ -1,4 +1,4 @@
-# EcoMining IoT — Monitoramento Ambiental, Geofencing e Reflorestamento (Parauapebas / Carajás)
+# EcoMining — Monitoramento Ambiental e Reflorestamento 
 
 Plataforma web open-source para **monitoramento ambiental automatizado via telemetria IoT simulada**, **geofencing de focos térmicos**, **automação de ações corretivas com SLA** e **gestão de recuperação florestal com espécies nativas amazônicas** na região minerária de **Parauapebas / Serra dos Carajás (PA)**.
 

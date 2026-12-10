@@ -10,7 +10,7 @@ SET timezone = 'America/Belem';
 INSERT INTO usuarios (id, nome, email, senha_hash, perfil, ativo) VALUES
     (1, 'Carlos Silva', 'tecnico@ecomining.com.br', '$2y$12$uMK1GMGfCHJB3YFVbsJ.Pe.kCO85R25pw2.8lvXaC/5ygBC2Uf8iK', 'tecnico', TRUE),
     (2, 'Marina Andrade', 'gestor@ecomining.com.br', '$2y$12$uMK1GMGfCHJB3YFVbsJ.Pe.kCO85R25pw2.8lvXaC/5ygBC2Uf8iK', 'gestor', TRUE),
-    (3, 'Rafael Monteiro', 'admin@ecomining.com.br', '$2y$12$uMK1GMGfCHJB3YFVbsJ.Pe.kCO85R25pw2.8lvXaC/5ygBC2Uf8iK', 'admin', TRUE),
+    (3, 'Fernanda Sousa', 'admin@ecomining.com.br', '$2y$12$uMK1GMGfCHJB3YFVbsJ.Pe.kCO85R25pw2.8lvXaC/5ygBC2Uf8iK', 'admin', TRUE),
     (4, 'Juliana Paraense', 'campo.norte@ecomining.com.br', '$2y$12$uMK1GMGfCHJB3YFVbsJ.Pe.kCO85R25pw2.8lvXaC/5ygBC2Uf8iK', 'tecnico', TRUE);
 
 SELECT setval('usuarios_id_seq', (SELECT MAX(id) FROM usuarios));

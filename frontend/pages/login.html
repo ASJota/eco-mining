@@ -7,7 +7,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="/assets/css/main.css?v=4.0" />
+    <link rel="stylesheet" href="/assets/css/main.css?v=4.3" />
 </head>
 <body>
     <div class="login-shell">
@@ -201,7 +201,7 @@
                 const res = await fetch('/api/auth/me', { credentials: 'same-origin' });
                 const data = await res.json();
                 if (data && data.autenticado) {
-                    window.location.href = data.rota_inicial || '/pages/dashboard.html?v=4.0';
+                    window.location.href = data.rota_inicial || '/pages/dashboard.html?v=4.3';
                 }
             } catch {
                 // Permanece no login
@@ -245,7 +245,7 @@
                 if (!resp.ok) {
                     throw new Error(payload.mensagem || 'Não foi possível autenticar.');
                 }
-                window.location.href = payload.redirect || '/pages/dashboard.html?v=4.0';
+                window.location.href = payload.redirect || '/pages/dashboard.html?v=4.3';
             } catch (err) {
                 errEl.textContent = err.message;
                 errEl.style.display = 'block';
