@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>EcoMining — Alertas & Ações</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/assets/css/main.css?v=4.0" />
+</head>
+<body>
+    <div class="app-layout">
+        <aside id="app-sidebar" class="app-sidebar"></aside>
+
+        <div class="app-main">
+            <header id="app-topbar" class="topbar"></header>
+
+            <main class="page-content">
+                <!-- Direto ao Quadro Kanban (Pendente | Em curso | Concluida) -->
+                <section id="sec-kanban" class="kanban-board">
+                    <div class="kanban-col">
+                        <div class="kanban-col-header">
+                            <strong style="font-size:13px;color:var(--verde-escuro)">Pendentes</strong>
+                            <span id="cnt-pendente" class="badge badge-pendente">0</span>
+                        </div>
+                        <div id="col-pendente" style="display:flex;flex-direction:column;gap:10px"></div>
+                    </div>
+
+                    <div class="kanban-col">
+                        <div class="kanban-col-header">
+                            <strong style="font-size:13px;color:var(--verde-escuro)">Em Curso</strong>
+                            <span id="cnt-em-curso" class="badge badge-em-curso">0</span>
+                        </div>
+                        <div id="col-em-curso" style="display:flex;flex-direction:column;gap:10px"></div>
+                    </div>
+
+                    <div class="kanban-col">
+                        <div class="kanban-col-header">
+                            <strong style="font-size:13px;color:var(--verde-escuro)">Concluídas</strong>
+                            <span id="cnt-concluida" class="badge badge-concluida">0</span>
+                        </div>
+                        <div id="col-concluida" style="display:flex;flex-direction:column;gap:10px"></div>
+                    </div>
+                </section>
+            </main>
+        </div>
+    </div>
+
+    <!-- Modal de Tratativa, Checklist, Evidencias e Timeline Imutavel -->
+    <div id="modal-incidente" class="modal-backdrop">
+        <div class="modal-panel modal-lg">
+            <div class="modal-header">
+                <h3 id="inc-titulo">Incidente</h3>
+                <button type="button" class="modal-close" data-close-modal="modal-incidente">✕</button>
+            </div>
+            <div class="modal-body">
+                <div id="inc-resumo-box" style="background:var(--fundo-tela);border:1px solid var(--borda-tela);border-radius:10px;padding:12px 14px;font-size:12.5px"></div>
+
+                <div class="grid-2">
+                    <div class="card">
+                        <div class="card-header">
+                            <h4 class="card-title">Checklist Obrigatório</h4>
+                            <span id="inc-chk-badge" class="badge badge-info">0/0</span>
+                        </div>
+                        <div class="card-body">
+                            <div id="inc-checklist-container" class="checklist-box"></div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <h4 class="card-title">Evidência Fotográfica</h4>
+                            <span id="inc-ev-badge" class="badge badge-info">0 foto(s)</span>
+                        </div>
+                        <div class="card-body" style="display:flex;flex-direction:column;gap:10px">
+                            <form id="form-upload-evidencia" style="display:flex;flex-direction:column;gap:8px">
+                                <input id="inc-foto-input" type="file" name="foto" accept="image/jpeg,image/png,image/webp" class="form-control" required />
+                                <div style="display:flex;gap:8px">
+                                    <input id="inc-foto-obs" type="text" name="observacao" class="form-control" placeholder="Legenda (opcional)" />
+                                    <button id="btn-enviar-foto" type="submit" class="btn btn-primary btn-sm">Anexar</button>
+                                </div>
+                            </form>
+                            <div id="inc-evidencias-grid" class="evidence-grid"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h4 class="card-title">Andamento & Diário de Bordo</h4>
+                        <span id="inc-trava-aviso" style="font-size:11.5px;color:var(--warn-600);font-weight:600"></span>
+                    </div>
+                    <form id="form-status-acao" class="card-body" style="display:flex;flex-direction:column;gap:10px">
+                        <input id="inc-acao-id" type="hidden" />
+                        <div class="grid-2">
+                            <div class="form-group">
+                                <label class="form-label">Ação</label>
+                                <select id="inc-operacao" class="form-control">
+                                    <option value="diario">Registrar nota no Diário de Bordo</option>
+                                    <option value="Em curso">Iniciar execução (Em curso)</option>
+                                    <option id="opt-concluir-acao" value="Concluida">Concluir tratativa (Concluída)</option>
+                                    <option value="Pendente">Voltar para Pendente</option>
+                                </select>
+                            </div>
+                            <div class="form-group" style="justify-content:flex-end">
+                                <button type="submit" class="btn btn-primary" style="margin-top:auto">Salvar Registro</button>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Relato Técnico *</label>
+                            <textarea id="inc-comentario" class="form-control" required placeholder="Descreva a ação realizada..."></textarea>
+                        </div>
+                    </form>
+                </div>
+
+                <div id="box-gestor-acao" class="card" style="display:none">
+                    <div class="card-header">
+                        <h4 class="card-title">Delegação & Homologação</h4>
+                        <button id="btn-validar-gestor" type="button" class="btn btn-primary btn-sm">✓ Homologar</button>
+                    </div>
+                    <form id="form-delegar-acao" class="card-body form-grid">
+                        <div class="form-group">
+                            <label class="form-label">Responsável</label>
+                            <select id="inc-resp-select" class="form-control"></select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Prioridade</label>
+                            <select id="inc-prioridade" class="form-control">
+                                <option value="Baixa">Baixa</option>
+                                <option value="Media">Média</option>
+                                <option value="Alta">Alta</option>
+                                <option value="Critica">Crítica</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Prazo SLA</label>
+                            <input id="inc-prazo-sla" type="datetime-local" class="form-control" />
+                        </div>
+                        <div class="form-group" style="justify-content:flex-end">
+                            <button type="submit" class="btn btn-secondary" style="margin-top:auto">Delegar</button>
+                        </div>
+                    </form>
+                </div>
+
+                <div id="box-disparos-externos" class="card" style="display:none">
+                    <div class="card-header">
+                        <h4 class="card-title">Disparos Externos Simulados</h4>
+                    </div>
+                    <div class="table-wrap">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Canal</th>
+                                    <th>Destinatário</th>
+                                    <th>Status</th>
+                                    <th>Horário</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbody-inc-disparos"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div>
+                    <h4 style="margin:4px 0 10px;font-size:13px;font-weight:700;color:var(--verde-escuro)">Timeline Imutável</h4>
+                    <div id="inc-timeline-list" class="timeline-list"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/assets/js/core.js?v=4.0"></script>
+    <script src="/assets/js/alertas-acoes.js?v=4.0"></script>
+</body>
+</html>

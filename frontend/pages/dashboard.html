@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>EcoMining — Dashboard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/assets/css/main.css?v=4.0" />
+</head>
+<body>
+    <div class="app-layout">
+        <aside id="app-sidebar" class="app-sidebar"></aside>
+
+        <div class="app-main">
+            <header id="app-topbar" class="topbar"></header>
+
+            <main class="page-content">
+                <!-- Abas enxutas: Visao Geral | Desempenho por Area -->
+                <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px">
+                    <div class="tab-bar">
+                        <button id="tab-btn-operacional" type="button" class="tab-btn active">Visão Geral</button>
+                        <button id="tab-btn-comparativo" type="button" class="tab-btn">Desempenho por Área</button>
+                    </div>
+                    <span id="badge-modo-rbac-comp" class="badge badge-info" style="display:none"></span>
+                </div>
+
+                <!-- ABA 1: Essencial Operacional (KPIs + Grafico Temporal + Ultimas 8 Leituras) -->
+                <div id="pane-operacional" style="display:flex;flex-direction:column;gap:16px">
+                    <section class="grid-kpis">
+                        <div class="kpi-card">
+                            <p class="kpi-label">IQA Regional</p>
+                            <p id="kpi-iqa" class="kpi-value">--</p>
+                            <p id="kpi-iqa-cat" class="kpi-meta">--</p>
+                        </div>
+                        <div class="kpi-card">
+                            <p class="kpi-label">Sensores Online</p>
+                            <p id="kpi-sensores" class="kpi-value">--</p>
+                            <p id="kpi-sensores-meta" class="kpi-meta">--</p>
+                        </div>
+                        <div class="kpi-card">
+                            <p class="kpi-label">Alertas Ativos</p>
+                            <p id="kpi-alertas" class="kpi-value" style="color:var(--danger-600)">--</p>
+                            <p id="kpi-acoes-meta" class="kpi-meta">--</p>
+                        </div>
+                        <div class="kpi-card">
+                            <p class="kpi-label">Reflorestamento</p>
+                            <p id="kpi-reflorestamento" class="kpi-value" style="color:var(--verde-claro)">--%</p>
+                            <p id="kpi-reflorestamento-meta" class="kpi-meta">--</p>
+                        </div>
+                    </section>
+
+                    <section class="card">
+                        <div class="card-header">
+                            <h2 class="card-title">Evolução de Telemetria & Limites</h2>
+                            <select id="sel-serie-tipo" class="form-control" style="width:auto">
+                                <option value="turbidez">Água / Turbidez (NTU)</option>
+                                <option value="qualidade_ar">Poeira / PM10 (µg/m³)</option>
+                                <option value="ruido">Ruído (dB)</option>
+                                <option value="temperatura_foco">Foco Térmico (°C)</option>
+                            </select>
+                        </div>
+                        <div class="card-body">
+                            <div style="height:265px;position:relative">
+                                <canvas id="chart-telemetria"></canvas>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="card">
+                        <div class="card-header">
+                            <h2 class="card-title">Últimas Leituras</h2>
+                            <a href="/pages/alertas-acoes.html?v=4.0" class="btn btn-secondary btn-sm">Ver Ações →</a>
+                        </div>
+                        <div class="table-wrap">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Horário</th>
+                                        <th>Sensor</th>
+                                        <th>Área</th>
+                                        <th>Indicador</th>
+                                        <th>Leitura</th>
+                                        <th>Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tbody-ultimas-leituras"></tbody>
+                            </table>
+                        </div>
+                    </section>
+                </div>
+
+                <!-- ABA 2: Comparativo / Analise por Area -->
+                <div id="pane-comparativo" style="display:none;flex-direction:column;gap:16px">
+                    <section class="card">
+                        <div class="card-header">
+                            <h2 class="card-title">Áreas Selecionadas</h2>
+                        </div>
+                        <div class="card-body">
+                            <div id="comp-area-chips" class="area-chips-wrap"></div>
+                        </div>
+                    </section>
+
+                    <section class="grid-2">
+                        <div class="card">
+                            <div class="card-header">
+                                <h3 class="card-title">Evolução do IQA (24h)</h3>
+                            </div>
+                            <div class="card-body">
+                                <div style="height:250px;position:relative">
+                                    <canvas id="chart-comp-iqa"></canvas>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="card">
+                            <div class="card-header">
+                                <h3 class="card-title">Alertas & % Reflorestado</h3>
+                            </div>
+                            <div class="card-body">
+                                <div style="height:250px;position:relative">
+                                    <canvas id="chart-comp-alertas"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="card">
+                        <div class="table-wrap">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Área</th>
+                                        <th>IQA Atual</th>
+                                        <th>Alertas</th>
+                                        <th>Reflorestado</th>
+                                        <th id="th-comp-mttr">MTTR Equipe</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tbody-comp-metricas"></tbody>
+                            </table>
+                        </div>
+                    </section>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script src="/assets/js/core.js?v=4.0"></script>
+    <script src="/assets/js/dashboard.js?v=4.0"></script>
+</body>
+</html>

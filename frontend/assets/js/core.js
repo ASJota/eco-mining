@@ -1,0 +1,511 @@
+/**
+ * EcoMining IoT — Nucleo Compartilhado Frontend (Fetch REST, RBAC Shell, Toasts e Formatadores)
+ */
+
+window.EcoMining = (() => {
+    let currentUser = null;
+    let liveIntervalId = null;
+    const seenNotifIds = new Set();
+    let initialNotifLoaded = false;
+
+    async function apiUpload(endpoint, formData) {
+        const resp = await fetch(endpoint, {
+            method: 'POST',
+            body: formData,
+            credentials: 'same-origin',
+        });
+        const payload = await resp.json().catch(() => null);
+        if (resp.status === 401) {
+            window.location.href = '/pages/login.html';
+            throw new Error('Sessão expirada.');
+        }
+        if (!resp.ok) {
+            throw new Error((payload && payload.mensagem) || `Erro HTTP ${resp.status}`);
+        }
+        return payload;
+    }
+
+    async function apiFetch(endpoint, options = {}) {
+        const config = {
+            method: options.method || 'GET',
+            headers: {
+                ...(options.body ? { 'Content-Type': 'application/json' } : {}),
+                ...(options.headers || {}),
+            },
+            credentials: 'same-origin',
+        };
+
+        if (options.body && typeof options.body !== 'string') {
+            config.body = JSON.stringify(options.body);
+        } else if (typeof options.body === 'string') {
+            config.body = options.body;
+        }
+
+        const resp = await fetch(endpoint, config);
+        const contentType = resp.headers.get('content-type') || '';
+        const payload = contentType.includes('application/json') ? await resp.json() : null;
+
+        if (resp.status === 401 && !window.location.pathname.endsWith('login.html')) {
+            window.location.href = `/pages/login.html?v=${UI_VERSION}`;
+            throw new Error('Sessão expirada.');
+        }
+
+        if (!resp.ok) {
+            throw new Error((payload && payload.mensagem) || `Erro HTTP ${resp.status}`);
+        }
+
+        return payload;
+    }
+
+    function toast(mensagem, tipo = 'ok') {
+        let stack = document.getElementById('toast-stack');
+        if (!stack) {
+            stack = document.createElement('div');
+            stack.id = 'toast-stack';
+            stack.className = 'toast-stack';
+            document.body.appendChild(stack);
+        }
+
+        const el = document.createElement('div');
+        el.className = `toast ${tipo === 'erro' ? 'toast-error' : ''}`;
+        el.textContent = mensagem;
+        stack.appendChild(el);
+
+        setTimeout(() => {
+            el.remove();
+        }, 4200);
+    }
+
+    function escapeHtml(str) {
+        if (str === null || str === undefined) return '';
+        return String(str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#039;');
+    }
+
+    function formatDateTime(iso) {
+        if (!iso) return '—';
+        const d = new Date(iso);
+        if (Number.isNaN(d.getTime())) return String(iso);
+        return d.toLocaleString('pt-BR', {
+            day: '2-digit',
+            month: '2-digit',
+            year: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit',
+        });
+    }
+
+    function formatNumber(val, decimals = 2) {
+        if (val === null || val === undefined || Number.isNaN(Number(val))) return '—';
+        return Number(val).toLocaleString('pt-BR', {
+            minimumFractionDigits: decimals,
+            maximumFractionDigits: decimals,
+        });
+    }
+
+    function badgeClassificacao(classificacao) {
+        const c = String(classificacao || 'Normal');
+        if (c === 'Alerta' || c === 'Watchdog' || c === 'Critica') {
+            return `<span class="badge badge-alerta">${escapeHtml(c === 'Atencao' ? 'Atenção' : c)}</span>`;
+        }
+        if (c === 'Atencao' || c === 'Alta' || c === 'Media') {
+            return `<span class="badge badge-atencao">${escapeHtml(c === 'Atencao' ? 'Atenção' : c)}</span>`;
+        }
+        return `<span class="badge badge-normal">${escapeHtml(c)}</span>`;
+    }
+
+    function badgeStatusSensor(status) {
+        const s = String(status || 'Online');
+        if (s === 'Online') return '<span class="badge badge-online">● Online</span>';
+        if (s === 'Offline') return '<span class="badge badge-offline">● Offline</span>';
+        return '<span class="badge badge-atencao">● Manutenção</span>';
+    }
+
+    function badgeStatusAcao(status) {
+        if (status === 'Concluida') return '<span class="badge badge-concluida">Concluída</span>';
+        if (status === 'Em curso') return '<span class="badge badge-em-curso">Em curso</span>';
+        return '<span class="badge badge-pendente">Pendente</span>';
+    }
+
+    function formatSla(minutosRestantes, status) {
+        if (status === 'Concluida') {
+            return '<span class="badge badge-concluida">SLA Concluído</span>';
+        }
+        if (minutosRestantes === null || minutosRestantes === undefined) return '—';
+        const min = Number(minutosRestantes);
+        if (min < 0) {
+            const atrasoH = Math.abs(Math.round(min / 60));
+            return `<span class="badge badge-alerta">SLA Vencido (${atrasoH}h)</span>`;
+        }
+        if (min < 60) {
+            return `<span class="badge badge-atencao">${min} min restantes</span>`;
+        }
+        const h = Math.floor(min / 60);
+        const m = min % 60;
+        return `<span class="badge badge-info">${h}h ${m}m restantes</span>`;
+    }
+
+    function corIqa(iqa) {
+        const v = Number(iqa || 0);
+        if (v >= 85) return '#14785F';
+        if (v >= 70) return '#14785F';
+        if (v >= 50) return '#b7791f';
+        return '#c53030';
+    }
+
+    function labelTipoSensor(tipo) {
+        const map = {
+            turbidez: 'Água / Turbidez',
+            qualidade_ar: 'Ar / Poeira PM10',
+            ruido: 'Ruído Acústico',
+            temperatura_foco: 'Foco Térmico / Queimada',
+        };
+        return map[tipo] || tipo;
+    }
+
+    function labelTipoArea(tipo) {
+        const map = {
+            operacional: 'Lavra Operacional',
+            desativada: 'Área Desativada',
+            reserva: 'Reserva Florestal',
+            ponto_coleta: 'Estação de Coleta',
+            borda_urbana: 'Borda Urbana',
+        };
+        return map[tipo] || tipo;
+    }
+
+    /**
+     * Regressao linear simples (y = a + b*x) para linha de tendencia em graficos Chart.js.
+     */
+    function calcularTendenciaLinear(valores) {
+        const n = valores.length;
+        if (n < 2) return valores.slice();
+
+        let sumX = 0;
+        let sumY = 0;
+        let sumXY = 0;
+        let sumXX = 0;
+
+        for (let i = 0; i < n; i++) {
+            const y = Number(valores[i]) || 0;
+            sumX += i;
+            sumY += y;
+            sumXY += i * y;
+            sumXX += i * i;
+        }
+
+        const denom = n * sumXX - sumX * sumX;
+        const slope = denom !== 0 ? (n * sumXY - sumX * sumY) / denom : 0;
+        const intercept = (sumY - slope * sumX) / n;
+
+        return valores.map((_, idx) => Number((intercept + slope * idx).toFixed(2)));
+    }
+
+    function openModal(id) {
+        const el = document.getElementById(id);
+        if (el) el.classList.add('open');
+    }
+
+    function closeModal(id) {
+        const el = document.getElementById(id);
+        if (el) el.classList.remove('open');
+    }
+
+    function bindModalDismiss() {
+        document.querySelectorAll('[data-close-modal]').forEach((btn) => {
+            btn.addEventListener('click', () => closeModal(btn.dataset.closeModal));
+        });
+        document.querySelectorAll('.modal-backdrop').forEach((backdrop) => {
+            backdrop.addEventListener('click', (e) => {
+                if (e.target === backdrop) backdrop.classList.remove('open');
+            });
+        });
+    }
+
+    /**
+     * Inicializa o Shell Autenticado (RBAC + Menu Lateral + Topbar + Auto-Refresh IoT).
+     */
+    const UI_VERSION = '4.1';
+
+    async function initShell({ activePage, title, allowedRoles = ['tecnico', 'gestor', 'admin'], onRefresh = null }) {
+        const auth = await apiFetch('/api/auth/me');
+        if (!auth.autenticado || !auth.usuario) {
+            window.location.href = `/pages/login.html?v=${UI_VERSION}`;
+            return null;
+        }
+
+        currentUser = auth.usuario;
+
+        if (!allowedRoles.includes(currentUser.perfil)) {
+            toast('Seu perfil não possui permissão para acessar este módulo.', 'erro');
+            setTimeout(() => {
+                window.location.href = `/pages/dashboard.html?v=${UI_VERSION}`;
+            }, 900);
+            return null;
+        }
+
+        renderSidebar(activePage);
+        renderTopbar(title, currentUser);
+        bindModalDismiss();
+        atualizarBadgeAlertas();
+        atualizarCentralNotificacoes();
+
+        if (typeof onRefresh === 'function') {
+            await onRefresh();
+            liveIntervalId = setInterval(async () => {
+                try {
+                    await onRefresh(true);
+                    atualizarBadgeAlertas();
+                    atualizarCentralNotificacoes();
+                } catch {
+                    // Silencia falha transiente de polling
+                }
+            }, 14000);
+        }
+
+        return currentUser;
+    }
+
+    function renderSidebar(activePage) {
+        const host = document.getElementById('app-sidebar');
+        if (!host || !currentUser) return;
+
+        const isGestorPlus = ['gestor', 'admin'].includes(currentUser.perfil);
+        const isAdmin = currentUser.perfil === 'admin';
+
+        const navItems = [
+            { group: 'Monitoramento' },
+            { id: 'dashboard', href: '/pages/dashboard.html', label: 'Dashboard', show: true },
+            { id: 'teste', href: '/pages/teste.html', label: 'Teste', show: true },
+            { id: 'mapa', href: '/pages/mapa.html', label: 'Mapa & Replay', show: true },
+            { id: 'iot', href: '/pages/iot.html', label: 'Sensores IoT', show: true },
+            { id: 'alertas-acoes', href: '/pages/alertas-acoes.html', label: 'Alertas & Ações', show: true, badgeId: 'nav-alert-count' },
+            { id: 'reflorestamento', href: '/pages/reflorestamento.html', label: 'Reflorestamento', show: true },
+            { group: 'Gestão', show: isGestorPlus },
+            { id: 'relatorios', href: '/pages/relatorios.html', label: 'Relatórios', show: isGestorPlus },
+            { id: 'usuarios', href: '/pages/usuarios.html', label: 'Usuários', show: isAdmin },
+        ];
+
+        const linksHtml = navItems
+            .filter((item) => item.show !== false)
+            .map((item) => {
+                if (item.group) {
+                    return `<div class="nav-group-label">${escapeHtml(item.group)}</div>`;
+                }
+                const activeCls = item.id === activePage ? 'active' : '';
+                const badgeHtml = item.badgeId ? `<span id="${item.badgeId}" class="nav-badge" style="display:none">0</span>` : '';
+                return `
+                    <a href="${item.href}?v=${UI_VERSION}" class="nav-link ${activeCls}">
+                        <span class="nav-link-left"><span>${escapeHtml(item.label)}</span></span>
+                        ${badgeHtml}
+                    </a>
+                `;
+            })
+            .join('');
+
+        host.innerHTML = `
+            <div>
+                <div class="sidebar-brand">
+                    <div class="brand-icon">
+                        <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3c-4.5 2.5-7 6.5-7 10.5A7 7 0 0019 13.5C19 9.5 16.5 5.5 12 3z"></path>
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v10"></path>
+                        </svg>
+                    </div>
+                    <div>
+                        <p class="brand-title">EcoMining</p>
+                    </div>
+                </div>
+                <nav class="sidebar-nav">${linksHtml}</nav>
+            </div>
+            <div class="sidebar-footer">
+                <button id="btn-shell-logout" type="button" class="btn btn-logout">
+                    <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a2 2 0 01-2 2H6a2 2 0 01-2-2V7a2 2 0 012-2h5a2 2 0 012 2v1"></path>
+                    </svg>
+                    <span>Sair</span>
+                </button>
+            </div>
+        `;
+
+        document.getElementById('btn-shell-logout')?.addEventListener('click', async () => {
+            try {
+                await apiFetch('/api/auth/logout', { method: 'POST' });
+            } finally {
+                window.location.href = `/pages/login.html?v=${UI_VERSION}`;
+            }
+        });
+    }
+
+    function renderTopbar(title, user) {
+        const host = document.getElementById('app-topbar');
+        if (!host) return;
+
+        const inicial = String((user && user.nome) || 'U').trim().charAt(0).toUpperCase();
+
+        host.innerHTML = `
+            <div style="display:flex;align-items:center;gap:12px">
+                <button id="btn-mobile-sidebar" type="button" class="btn btn-secondary btn-sm mobile-nav-btn">☰ Menu</button>
+                <div class="topbar-title">
+                    <h1>${escapeHtml(title)}</h1>
+                </div>
+            </div>
+            <div class="topbar-actions no-print">
+                <div class="notif-wrapper">
+                    <button id="btn-notif-bell" type="button" class="notif-btn" title="Central de Notificações">
+                        <svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"></path>
+                        </svg>
+                        <span id="notif-bell-count" class="notif-count">0</span>
+                    </button>
+                    <div id="notif-dropdown" class="notif-dropdown">
+                        <div class="notif-dropdown-header">
+                            <span>Notificações & Alertas</span>
+                            <button id="btn-notif-mark-all" type="button" class="btn btn-primary btn-sm" style="padding:3px 8px;font-size:10.5px">
+                                Limpar não lidas
+                            </button>
+                        </div>
+                        <div id="notif-dropdown-list" class="notif-list"></div>
+                    </div>
+                </div>
+                <div class="topbar-user" title="${escapeHtml((user && user.email) || '')}">
+                    <span class="topbar-avatar">${escapeHtml(inicial)}</span>
+                    <div class="topbar-user-info">
+                        <span class="topbar-user-name">${escapeHtml((user && user.nome) || '')}</span>
+                        <span class="topbar-role-badge">${escapeHtml((user && user.perfil) || '')}</span>
+                    </div>
+                </div>
+            </div>
+        `;
+
+        const bellBtn = document.getElementById('btn-notif-bell');
+        const dropEl = document.getElementById('notif-dropdown');
+        bellBtn?.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            dropEl?.classList.toggle('open');
+        });
+        document.addEventListener('click', (ev) => {
+            if (dropEl && !dropEl.contains(ev.target) && ev.target !== bellBtn) {
+                dropEl.classList.remove('open');
+            }
+        });
+        document.getElementById('btn-notif-mark-all')?.addEventListener('click', async () => {
+            try {
+                await apiFetch('/api/notificacoes/ler', { method: 'POST', body: {} });
+                await atualizarCentralNotificacoes();
+            } catch {
+                // Ignora erro silencioso
+            }
+        });
+
+        document.getElementById('btn-mobile-sidebar')?.addEventListener('click', () => {
+            document.getElementById('app-sidebar')?.classList.toggle('open');
+        });
+    }
+
+    async function atualizarBadgeAlertas() {
+        try {
+            const data = await apiFetch('/api/alertas');
+            const ativos = (data.alertas || []).filter((a) => ['Ativo', 'Em tratativa'].includes(a.status)).length;
+            const badge = document.getElementById('nav-alert-count');
+            if (badge) {
+                badge.textContent = String(ativos);
+                badge.style.display = ativos > 0 ? 'inline-block' : 'none';
+            }
+        } catch {
+            // Ignora falha silenciosa
+        }
+    }
+
+    async function atualizarCentralNotificacoes() {
+        try {
+            const data = await apiFetch('/api/notificacoes');
+            const naoLidas = Number(data.nao_lidas || 0);
+            const itens = data.itens || [];
+
+            const cntEl = document.getElementById('notif-bell-count');
+            if (cntEl) {
+                cntEl.textContent = naoLidas > 99 ? '99+' : String(naoLidas);
+                cntEl.style.display = naoLidas > 0 ? 'inline-flex' : 'none';
+            }
+
+            // Dispara toast automatico ao detectar novas notificacoes criticas/atribuicoes em tempo real
+            itens.forEach((n) => {
+                if (!seenNotifIds.has(n.id)) {
+                    seenNotifIds.add(n.id);
+                    if (initialNotifLoaded && !n.lida) {
+                        toast(`🔔 ${n.titulo}`);
+                    }
+                }
+            });
+            initialNotifLoaded = true;
+
+            const listEl = document.getElementById('notif-dropdown-list');
+            if (!listEl) return;
+
+            if (!itens.length) {
+                listEl.innerHTML = '<div style="padding:18px;text-align:center;font-size:12px;color:var(--slate-500)">Nenhuma notificação recente.</div>';
+                return;
+            }
+
+            listEl.innerHTML = itens.map((n) => `
+                <div class="notif-item ${n.lida ? '' : 'unread'}" data-notif-id="${n.id}" data-acao-id="${n.acao_id || ''}">
+                    <div style="display:flex;justify-content:space-between;gap:8px;margin-bottom:3px">
+                        <strong style="color:var(--verde-escuro)">${escapeHtml(n.titulo)}</strong>
+                        <span style="font-size:10.5px;color:var(--slate-500);white-space:nowrap">${formatDateTime(n.criado_em)}</span>
+                    </div>
+                    <div style="color:var(--slate-700);line-height:1.35">${escapeHtml(n.payload_resumo)}</div>
+                </div>
+            `).join('');
+
+            listEl.querySelectorAll('.notif-item').forEach((row) => {
+                row.addEventListener('click', async () => {
+                    const nid = Number(row.dataset.notifId);
+                    const aid = row.dataset.acaoId;
+                    try {
+                        await apiFetch('/api/notificacoes/ler', { method: 'POST', body: { id: nid } });
+                    } catch {
+                        // Continua navegacao
+                    }
+                    if (aid) {
+                        window.location.href = `/pages/alertas-acoes.html?v=${UI_VERSION}&acao=${encodeURIComponent(aid)}`;
+                    } else {
+                        await atualizarCentralNotificacoes();
+                    }
+                });
+            });
+        } catch {
+            // Silencia erro transiente
+        }
+    }
+
+    function getUser() {
+        return currentUser;
+    }
+
+    return {
+        apiFetch,
+        apiUpload,
+        toast,
+        escapeHtml,
+        formatDateTime,
+        formatNumber,
+        badgeClassificacao,
+        badgeStatusSensor,
+        badgeStatusAcao,
+        formatSla,
+        corIqa,
+        labelTipoSensor,
+        labelTipoArea,
+        calcularTendenciaLinear,
+        openModal,
+        closeModal,
+        initShell,
+        atualizarCentralNotificacoes,
+        getUser,
+    };
+})();

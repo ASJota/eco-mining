@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>EcoMining — Sensores IoT</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/assets/css/main.css?v=4.0" />
+</head>
+<body>
+    <div class="app-layout">
+        <aside id="app-sidebar" class="app-sidebar"></aside>
+
+        <div class="app-main">
+            <header id="app-topbar" class="topbar"></header>
+
+            <main class="page-content">
+                <!-- Abas Unificadas por Perfil (Sensores | Limites & SLA | Simulador) -->
+                <div id="iot-tabs-bar" class="tab-bar" style="display:none">
+                    <button type="button" class="tab-btn active" data-iot-tab="sensores">Parque de Sensores</button>
+                    <button id="tab-iot-limites" type="button" class="tab-btn" data-iot-tab="limites" style="display:none">Limites & SLA</button>
+                    <button id="tab-iot-simulador" type="button" class="tab-btn" data-iot-tab="simulador" style="display:none">Simulador Ao Vivo</button>
+                </div>
+
+                <!-- ABA 1: Parque de Sensores (Todos os perfis; CRUD habilitado para Admin) -->
+                <div id="pane-iot-sensores" style="display:flex;flex-direction:column;gap:16px">
+                    <section class="card">
+                        <div class="card-body" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px">
+                            <div style="display:flex;flex-wrap:wrap;gap:10px">
+                                <select id="flt-iot-tipo" class="form-control" style="width:auto">
+                                    <option value="">Todos os tipos</option>
+                                    <option value="turbidez">Água / Turbidez</option>
+                                    <option value="qualidade_ar">Ar / Poeira PM10</option>
+                                    <option value="ruido">Ruído</option>
+                                    <option value="temperatura_foco">Foco Térmico</option>
+                                </select>
+                                <select id="flt-iot-status" class="form-control" style="width:auto">
+                                    <option value="">Todos os status</option>
+                                    <option value="Online">Online</option>
+                                    <option value="Offline">Offline</option>
+                                    <option value="Manutencao">Manutenção</option>
+                                </select>
+                            </div>
+                            <div style="display:flex;gap:8px;flex-wrap:wrap">
+                                <button id="btn-run-watchdog" type="button" class="btn btn-secondary btn-sm">Verificar Watchdog</button>
+                                <button id="btn-novo-sensor" type="button" class="btn btn-primary btn-sm" style="display:none">+ Novo Sensor</button>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section id="grid-sensores-iot" class="grid-sensors"></section>
+                </div>
+
+                <!-- ABA 2: Limites & SLA (Gestor / Admin) -->
+                <div id="pane-iot-limites" style="display:none;flex-direction:column;gap:16px">
+                    <section id="grid-cards-limites" class="grid-2"></section>
+                </div>
+
+                <!-- ABA 3: Simulador de Cenarios Ao Vivo (Admin) -->
+                <div id="pane-iot-simulador" style="display:none;flex-direction:column;gap:16px">
+                    <section class="card">
+                        <div class="card-body" style="display:flex;flex-direction:column;gap:14px">
+                            <div class="grid-3">
+                                <div style="border:1px solid var(--borda-tela);border-radius:10px;padding:12px;display:flex;flex-direction:column;justify-content:space-between;gap:10px">
+                                    <div>
+                                        <span class="badge badge-alerta">Hídrico</span>
+                                        <h4 style="margin:6px 0 2px;font-size:13px">Pico de Turbidez</h4>
+                                        <p style="margin:0;font-size:11.5px;color:var(--slate-600)">160–215 NTU no Rio Parauapebas.</p>
+                                    </div>
+                                    <button type="button" class="btn btn-danger btn-sm btn-cenario" data-cenario="pico_turbidez_igarape">Disparar</button>
+                                </div>
+
+                                <div style="border:1px solid var(--borda-tela);border-radius:10px;padding:12px;display:flex;flex-direction:column;justify-content:space-between;gap:10px">
+                                    <div>
+                                        <span class="badge badge-alerta">Geofence</span>
+                                        <h4 style="margin:6px 0 2px;font-size:13px">Foco de Queimada</h4>
+                                        <p style="margin:0;font-size:11.5px;color:var(--slate-600)">70–84 °C próximo à borda urbana.</p>
+                                    </div>
+                                    <button type="button" class="btn btn-danger btn-sm btn-cenario" data-cenario="foco_calor_borda_urbana">Disparar</button>
+                                </div>
+
+                                <div style="border:1px solid var(--borda-tela);border-radius:10px;padding:12px;display:flex;flex-direction:column;justify-content:space-between;gap:10px">
+                                    <div>
+                                        <span class="badge badge-atencao">Lavra N5</span>
+                                        <h4 style="margin:6px 0 2px;font-size:13px">Detonação (PM10 + Ruído)</h4>
+                                        <p style="margin:0;font-size:11.5px;color:var(--slate-600)">Pico de poeira e dB.</p>
+                                    </div>
+                                    <button type="button" class="btn btn-warning btn-sm btn-cenario" data-cenario="nuvem_poeira_lavra_n5">Disparar</button>
+                                </div>
+
+                                <div style="border:1px solid var(--borda-tela);border-radius:10px;padding:12px;display:flex;flex-direction:column;justify-content:space-between;gap:10px">
+                                    <div>
+                                        <span class="badge badge-offline">Watchdog</span>
+                                        <h4 style="margin:6px 0 2px;font-size:13px">Queda de Sensor</h4>
+                                        <p style="margin:0;font-size:11.5px;color:var(--slate-600)">Simula bateria 1% e perda de sinal.</p>
+                                    </div>
+                                    <button type="button" class="btn btn-secondary btn-sm btn-cenario" data-cenario="falha_sensor_watchdog">Simular Offline</button>
+                                </div>
+
+                                <div style="border:1px solid var(--borda-tela);border-radius:10px;padding:12px;display:flex;flex-direction:column;justify-content:space-between;gap:10px">
+                                    <div>
+                                        <span class="badge badge-normal">Restauração</span>
+                                        <h4 style="margin:6px 0 2px;font-size:13px">Normalizar Parque</h4>
+                                        <p style="margin:0;font-size:11.5px;color:var(--slate-600)">Restaura leituras e baterias.</p>
+                                    </div>
+                                    <button type="button" class="btn btn-primary btn-sm btn-cenario" data-cenario="normalizar_ambiente">Normalizar</button>
+                                </div>
+
+                                <form id="form-injecao-custom" style="border:1px solid var(--borda-tela);border-radius:10px;padding:12px;display:flex;flex-direction:column;justify-content:space-between;gap:8px;background:var(--fundo-tela)">
+                                    <strong style="font-size:12.5px;color:var(--verde-escuro)">Injeção Manual</strong>
+                                    <select id="sim-custom-sensor" class="form-control" required></select>
+                                    <div style="display:flex;gap:8px">
+                                        <input id="sim-custom-valor" type="number" step="0.1" placeholder="Valor" class="form-control" required />
+                                        <button type="submit" class="btn btn-primary btn-sm">Enviar</button>
+                                    </div>
+                                </form>
+                            </div>
+
+                            <div id="sim-console-output" style="background:var(--verde-escuro);color:#d9eee8;font-family:monospace;font-size:12px;padding:10px 14px;border-radius:8px">
+                                [Simulador Pronto] Selecione um cenário acima.
+                            </div>
+                        </div>
+                    </section>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- Modal de Historico Individual do Sensor -->
+    <div id="modal-sensor-hist" class="modal-backdrop">
+        <div class="modal-panel modal-lg">
+            <div class="modal-header">
+                <h3 id="modal-sensor-titulo">Telemetria</h3>
+                <button type="button" class="modal-close" data-close-modal="modal-sensor-hist">✕</button>
+            </div>
+            <div class="modal-body">
+                <div style="height:220px;position:relative">
+                    <canvas id="chart-sensor-detalhe"></canvas>
+                </div>
+                <div class="table-wrap">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Horário</th>
+                                <th>Valor</th>
+                                <th>Bateria</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbody-sensor-detalhe"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Provisionamento / Edicao de Sensor (Admin) -->
+    <div id="modal-sensor-crud" class="modal-backdrop">
+        <div class="modal-panel">
+            <div class="modal-header">
+                <h3 id="modal-sns-titulo">Sensor Virtual</h3>
+                <button type="button" class="modal-close" data-close-modal="modal-sensor-crud">✕</button>
+            </div>
+            <form id="form-sensor-crud" class="modal-body">
+                <input id="sns-id" type="hidden" />
+                <div class="grid-2">
+                    <div class="form-group">
+                        <label class="form-label">Código *</label>
+                        <input id="sns-codigo" type="text" class="form-control" required placeholder="SNS-HID-109" />
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Tipo *</label>
+                        <select id="sns-tipo" class="form-control" required>
+                            <option value="turbidez">Água / Turbidez</option>
+                            <option value="qualidade_ar">Poeira / PM10</option>
+                            <option value="ruido">Ruído</option>
+                            <option value="temperatura_foco">Foco Térmico</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Nome *</label>
+                    <input id="sns-nome" type="text" class="form-control" required />
+                </div>
+                <div class="grid-2">
+                    <div class="form-group">
+                        <label class="form-label">Área *</label>
+                        <select id="sns-area" class="form-control" required></select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Status</label>
+                        <select id="sns-status" class="form-control">
+                            <option value="Online">Online</option>
+                            <option value="Offline">Offline</option>
+                            <option value="Manutencao">Manutenção</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="grid-3">
+                    <div class="form-group">
+                        <label class="form-label">Latitude *</label>
+                        <input id="sns-lat" type="number" step="0.000001" value="-6.055000" class="form-control" required />
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Longitude *</label>
+                        <input id="sns-lon" type="number" step="0.000001" value="-49.890000" class="form-control" required />
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Bateria (%)</label>
+                        <input id="sns-bateria" type="number" step="0.1" min="0" max="100" value="100" class="form-control" required />
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary">Salvar Sensor</button>
+            </form>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script src="/assets/js/core.js?v=4.0"></script>
+    <script src="/assets/js/iot.js?v=4.0"></script>
+</body>
+</html>
