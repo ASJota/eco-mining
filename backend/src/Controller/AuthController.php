@@ -15,7 +15,7 @@ final class AuthController
 
     public function me(): never
     {
-        $usuario = $this->authService->usuarioAtual();
+        $usuario = $this->authService->usuarioAtualAtualizado();
         HttpResponse::json([
             'autenticado' => $usuario !== null,
             'usuario' => $usuario,

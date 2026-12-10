@@ -129,6 +129,26 @@ final class AuthService
             : null;
     }
 
+    public function usuarioAtualAtualizado(): ?array
+    {
+        $sess = $this->usuarioAtual();
+        if ($sess === null || empty($sess['id'])) {
+            return null;
+        }
+        $dbUser = $this->usuarioRepo->buscarPorId((int) $sess['id']);
+        if ($dbUser === null || !$dbUser->isAtivo()) {
+            return null;
+        }
+        $fresh = [
+            'id' => (int) $dbUser->getId(),
+            'nome' => $dbUser->getNome(),
+            'email' => $dbUser->getEmail(),
+            'perfil' => $dbUser->getPerfil(),
+        ];
+        $_SESSION['usuario'] = $fresh;
+        return $fresh;
+    }
+
     public function exigirAutenticacao(): array
     {
         $user = $this->usuarioAtual();
@@ -169,9 +189,9 @@ final class AuthService
     public static function rotaInicialPorPerfil(string $perfil): string
     {
         return match ($perfil) {
-            Usuario::PERFIL_ADMIN => '/pages/dashboard.html?v=4.0',
-            Usuario::PERFIL_GESTOR => '/pages/dashboard.html?v=4.0',
-            default => '/pages/dashboard.html?v=4.0',
+            Usuario::PERFIL_ADMIN => '/pages/dashboard.html?v=4.3',
+            Usuario::PERFIL_GESTOR => '/pages/dashboard.html?v=4.3',
+            default => '/pages/dashboard.html?v=4.3',
         };
     }
 }

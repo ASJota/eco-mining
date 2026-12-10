@@ -7,7 +7,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="/assets/css/main.css?v=4.0" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="/assets/css/main.css?v=4.3" />
 </head>
 <body>
     <div class="app-layout">
@@ -16,45 +17,82 @@
         <div class="app-main">
             <header id="app-topbar" class="topbar"></header>
 
-            <main class="page-content">
-                <!-- Abas enxutas: Visao Geral | Desempenho por Area -->
-                <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px">
-                    <div class="tab-bar">
-                        <button id="tab-btn-operacional" type="button" class="tab-btn active">Visão Geral</button>
-                        <button id="tab-btn-comparativo" type="button" class="tab-btn">Desempenho por Área</button>
-                    </div>
-                    <span id="badge-modo-rbac-comp" class="badge badge-info" style="display:none"></span>
+            <main class="teste-main">
+                <!-- Mapa Principal em Tela Cheia -->
+                <div id="teste-map" class="teste-map"></div>
+
+                <!-- Botoes Brancos Flutuantes no Canto Superior Direito -->
+                <div class="teste-float-toolbar">
+                    <select id="teste-sel-area" class="teste-float-select" title="Selecionar área analisada">
+                        <option value="">Todas as áreas</option>
+                    </select>
+                    <button id="teste-btn-sat" type="button" class="teste-float-btn" title="Alternar entre Mapa e Satélite">
+                        <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                        </svg>
+                        <span id="teste-btn-sat-label">Satélite</span>
+                    </button>
+                    <button id="teste-btn-replay" type="button" class="teste-float-btn" title="Alternar Replay 24h">
+                        <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                        </svg>
+                        <span>Replay 24h</span>
+                    </button>
+                    <button id="teste-btn-kpi" type="button" class="teste-float-btn" title="Alternar para visão KPI">
+                        <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
+                        </svg>
+                        <span id="teste-btn-kpi-label">Versão KPI</span>
+                    </button>
                 </div>
 
-                <!-- ABA 1: Essencial Operacional (KPIs + Grafico Temporal + Ultimas 8 Leituras) -->
-                <div id="pane-operacional" style="display:flex;flex-direction:column;gap:16px">
-                    <section class="grid-kpis">
+                <!-- Legenda Flutuante das Areas Monitoradas -->
+                <div id="teste-map-legend" class="map-legend-float">
+                    <span class="map-legend-item"><span class="map-legend-swatch" style="background:rgba(20,120,95,0.45);border:2px solid #14785F"></span>Reserva Florestal</span>
+                    <span class="map-legend-item"><span class="map-legend-swatch" style="background:rgba(20,55,50,0.45);border:2px solid #143732"></span>Lavra Operacional</span>
+                    <span class="map-legend-item"><span class="map-legend-swatch" style="background:rgba(217,119,6,0.38);border:2px dashed #d97706"></span>Área Desativada</span>
+                    <span class="map-legend-item"><span class="map-legend-swatch" style="background:rgba(37,99,235,0.25);border:2px dashed #2563eb"></span>Borda Urbana</span>
+                    <span class="map-legend-item"><span class="map-legend-swatch" style="background:rgba(16,185,129,0.5);border:1.5px solid #059669"></span>Talhão Reflorestado</span>
+                </div>
+
+                <!-- Barra Flutuante de Replay 24h -->
+                <div id="teste-replay-bar" class="teste-replay-float">
+                    <button id="teste-replay-play" type="button" class="btn btn-primary btn-sm">▶ Play</button>
+                    <button id="teste-replay-speed" type="button" class="btn btn-secondary btn-sm">1x</button>
+                    <input id="teste-replay-slider" type="range" min="0" max="24" value="24" step="1" class="replay-slider" />
+                    <span id="teste-replay-hora" class="badge badge-info" style="min-width:105px;justify-content:center">--:--</span>
+                    <span id="teste-replay-status" style="font-size:11.5px;color:var(--slate-600)"></span>
+                </div>
+
+                <!-- Sobreposicao Versao KPI (alternada pelo botao do canto superior direito) -->
+                <section id="teste-kpi-view" class="teste-kpi-view">
+                    <div class="grid-kpis">
                         <div class="kpi-card">
-                            <p class="kpi-label">IQA Regional</p>
-                            <p id="kpi-iqa" class="kpi-value">--</p>
-                            <p id="kpi-iqa-cat" class="kpi-meta">--</p>
+                            <p class="kpi-label">IQA</p>
+                            <p id="tkpi-iqa" class="kpi-value">--</p>
+                            <p id="tkpi-iqa-cat" class="kpi-meta">--</p>
                         </div>
                         <div class="kpi-card">
                             <p class="kpi-label">Sensores Online</p>
-                            <p id="kpi-sensores" class="kpi-value">--</p>
-                            <p id="kpi-sensores-meta" class="kpi-meta">--</p>
+                            <p id="tkpi-sensores" class="kpi-value">--</p>
+                            <p id="tkpi-sensores-meta" class="kpi-meta">--</p>
                         </div>
                         <div class="kpi-card">
                             <p class="kpi-label">Alertas Ativos</p>
-                            <p id="kpi-alertas" class="kpi-value" style="color:var(--danger-600)">--</p>
-                            <p id="kpi-acoes-meta" class="kpi-meta">--</p>
+                            <p id="tkpi-alertas" class="kpi-value" style="color:var(--danger-600)">--</p>
+                            <p id="tkpi-acoes-meta" class="kpi-meta">--</p>
                         </div>
                         <div class="kpi-card">
                             <p class="kpi-label">Reflorestamento</p>
-                            <p id="kpi-reflorestamento" class="kpi-value" style="color:var(--verde-claro)">--%</p>
-                            <p id="kpi-reflorestamento-meta" class="kpi-meta">--</p>
+                            <p id="tkpi-reflorestamento" class="kpi-value" style="color:var(--verde-claro)">--%</p>
+                            <p id="tkpi-reflorestamento-meta" class="kpi-meta">--</p>
                         </div>
-                    </section>
+                    </div>
 
-                    <section class="card">
+                    <div class="card">
                         <div class="card-header">
-                            <h2 class="card-title">Evolução de Telemetria & Limites</h2>
-                            <select id="sel-serie-tipo" class="form-control" style="width:auto">
+                            <h2 class="card-title">Evolução de Telemetria</h2>
+                            <select id="teste-serie-tipo" class="form-control" style="width:auto">
                                 <option value="turbidez">Água / Turbidez (NTU)</option>
                                 <option value="qualidade_ar">Poeira / PM10 (µg/m³)</option>
                                 <option value="ruido">Ruído (dB)</option>
@@ -62,93 +100,19 @@
                             </select>
                         </div>
                         <div class="card-body">
-                            <div style="height:265px;position:relative">
-                                <canvas id="chart-telemetria"></canvas>
+                            <div style="height:260px;position:relative">
+                                <canvas id="teste-chart-kpi"></canvas>
                             </div>
                         </div>
-                    </section>
-
-                    <section class="card">
-                        <div class="card-header">
-                            <h2 class="card-title">Últimas Leituras</h2>
-                            <a href="/pages/alertas-acoes.html?v=4.0" class="btn btn-secondary btn-sm">Ver Ações →</a>
-                        </div>
-                        <div class="table-wrap">
-                            <table class="data-table">
-                                <thead>
-                                    <tr>
-                                        <th>Horário</th>
-                                        <th>Sensor</th>
-                                        <th>Área</th>
-                                        <th>Indicador</th>
-                                        <th>Leitura</th>
-                                        <th>Status</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="tbody-ultimas-leituras"></tbody>
-                            </table>
-                        </div>
-                    </section>
-                </div>
-
-                <!-- ABA 2: Comparativo / Analise por Area -->
-                <div id="pane-comparativo" style="display:none;flex-direction:column;gap:16px">
-                    <section class="card">
-                        <div class="card-header">
-                            <h2 class="card-title">Áreas Selecionadas</h2>
-                        </div>
-                        <div class="card-body">
-                            <div id="comp-area-chips" class="area-chips-wrap"></div>
-                        </div>
-                    </section>
-
-                    <section class="grid-2">
-                        <div class="card">
-                            <div class="card-header">
-                                <h3 class="card-title">Evolução do IQA (24h)</h3>
-                            </div>
-                            <div class="card-body">
-                                <div style="height:250px;position:relative">
-                                    <canvas id="chart-comp-iqa"></canvas>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="card">
-                            <div class="card-header">
-                                <h3 class="card-title">Alertas & % Reflorestado</h3>
-                            </div>
-                            <div class="card-body">
-                                <div style="height:250px;position:relative">
-                                    <canvas id="chart-comp-alertas"></canvas>
-                                </div>
-                            </div>
-                        </div>
-                    </section>
-
-                    <section class="card">
-                        <div class="table-wrap">
-                            <table class="data-table">
-                                <thead>
-                                    <tr>
-                                        <th>Área</th>
-                                        <th>IQA Atual</th>
-                                        <th>Alertas</th>
-                                        <th>Reflorestado</th>
-                                        <th id="th-comp-mttr">MTTR Equipe</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="tbody-comp-metricas"></tbody>
-                            </table>
-                        </div>
-                    </section>
-                </div>
+                    </div>
+                </section>
             </main>
         </div>
     </div>
 
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-    <script src="/assets/js/core.js?v=4.0"></script>
-    <script src="/assets/js/dashboard.js?v=4.0"></script>
+    <script src="/assets/js/core.js?v=4.3"></script>
+    <script src="/assets/js/dashboard.js?v=4.3"></script>
 </body>
 </html>

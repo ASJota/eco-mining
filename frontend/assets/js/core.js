@@ -229,9 +229,12 @@ window.EcoMining = (() => {
     /**
      * Inicializa o Shell Autenticado (RBAC + Menu Lateral + Topbar + Auto-Refresh IoT).
      */
-    const UI_VERSION = '4.1';
+    const UI_VERSION = '4.3';
 
     async function initShell({ activePage, title, allowedRoles = ['tecnico', 'gestor', 'admin'], onRefresh = null }) {
+        if (window.innerWidth > 980 && localStorage.getItem('ecomining_sidebar_collapsed') === '1') {
+            document.body.classList.add('sidebar-collapsed');
+        }
         const auth = await apiFetch('/api/auth/me');
         if (!auth.autenticado || !auth.usuario) {
             window.location.href = `/pages/login.html?v=${UI_VERSION}`;
@@ -279,15 +282,50 @@ window.EcoMining = (() => {
 
         const navItems = [
             { group: 'Monitoramento' },
-            { id: 'dashboard', href: '/pages/dashboard.html', label: 'Dashboard', show: true },
-            { id: 'teste', href: '/pages/teste.html', label: 'Teste', show: true },
-            { id: 'mapa', href: '/pages/mapa.html', label: 'Mapa & Replay', show: true },
-            { id: 'iot', href: '/pages/iot.html', label: 'Sensores IoT', show: true },
-            { id: 'alertas-acoes', href: '/pages/alertas-acoes.html', label: 'Alertas & Ações', show: true, badgeId: 'nav-alert-count' },
-            { id: 'reflorestamento', href: '/pages/reflorestamento.html', label: 'Reflorestamento', show: true },
+            {
+                id: 'dashboard',
+                href: '/pages/dashboard.html',
+                label: 'Dashboard',
+                icon: '<svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"></path></svg>',
+                show: true,
+            },
+            {
+                id: 'iot',
+                href: '/pages/iot.html',
+                label: 'Sensores IoT',
+                icon: '<svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.111 16.404a5.5 5.5 0 017.778 0M12 20h.01m-7.08-7.071c3.904-3.905 10.236-3.905 14.14 0M1.394 9.393c5.857-5.857 15.355-5.857 21.213 0"></path></svg>',
+                show: true,
+            },
+            {
+                id: 'alertas-acoes',
+                href: '/pages/alertas-acoes.html',
+                label: 'Alertas & Ações',
+                icon: '<svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path></svg>',
+                show: true,
+                badgeId: 'nav-alert-count',
+            },
+            {
+                id: 'reflorestamento',
+                href: '/pages/reflorestamento.html',
+                label: 'Reflorestamento',
+                icon: '<svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"></path></svg>',
+                show: true,
+            },
             { group: 'Gestão', show: isGestorPlus },
-            { id: 'relatorios', href: '/pages/relatorios.html', label: 'Relatórios', show: isGestorPlus },
-            { id: 'usuarios', href: '/pages/usuarios.html', label: 'Usuários', show: isAdmin },
+            {
+                id: 'relatorios',
+                href: '/pages/relatorios.html',
+                label: 'Relatórios',
+                icon: '<svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>',
+                show: isGestorPlus,
+            },
+            {
+                id: 'usuarios',
+                href: '/pages/usuarios.html',
+                label: 'Usuários',
+                icon: '<svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>',
+                show: isAdmin,
+            },
         ];
 
         const linksHtml = navItems
@@ -299,8 +337,8 @@ window.EcoMining = (() => {
                 const activeCls = item.id === activePage ? 'active' : '';
                 const badgeHtml = item.badgeId ? `<span id="${item.badgeId}" class="nav-badge" style="display:none">0</span>` : '';
                 return `
-                    <a href="${item.href}?v=${UI_VERSION}" class="nav-link ${activeCls}">
-                        <span class="nav-link-left"><span>${escapeHtml(item.label)}</span></span>
+                    <a href="${item.href}?v=${UI_VERSION}" class="nav-link ${activeCls}" title="${escapeHtml(item.label)}">
+                        <span class="nav-link-left">${item.icon}<span class="nav-link-text">${escapeHtml(item.label)}</span></span>
                         ${badgeHtml}
                     </a>
                 `;
@@ -310,27 +348,42 @@ window.EcoMining = (() => {
         host.innerHTML = `
             <div>
                 <div class="sidebar-brand">
-                    <div class="brand-icon">
-                        <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3c-4.5 2.5-7 6.5-7 10.5A7 7 0 0019 13.5C19 9.5 16.5 5.5 12 3z"></path>
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v10"></path>
-                        </svg>
-                    </div>
-                    <div>
+                    <div class="sidebar-brand-left">
+                        <div class="brand-icon">
+                            <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 3c-4.5 2.5-7 6.5-7 10.5A7 7 0 0019 13.5C19 9.5 16.5 5.5 12 3z"></path>
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v10"></path>
+                            </svg>
+                        </div>
                         <p class="brand-title">EcoMining</p>
                     </div>
+                    <button id="btn-toggle-sidebar" type="button" class="sidebar-collapse-btn" title="Recolher ou expandir menu">
+                        <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"></path>
+                        </svg>
+                    </button>
                 </div>
                 <nav class="sidebar-nav">${linksHtml}</nav>
             </div>
             <div class="sidebar-footer">
-                <button id="btn-shell-logout" type="button" class="btn btn-logout">
+                <button id="btn-shell-logout" type="button" class="btn btn-logout" title="Sair">
                     <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a2 2 0 01-2 2H6a2 2 0 01-2-2V7a2 2 0 012-2h5a2 2 0 012 2v1"></path>
                     </svg>
-                    <span>Sair</span>
+                    <span class="btn-logout-text">Sair</span>
                 </button>
             </div>
         `;
+
+        document.getElementById('btn-toggle-sidebar')?.addEventListener('click', () => {
+            if (window.innerWidth <= 980) {
+                host.classList.remove('open');
+                return;
+            }
+            const collapsed = document.body.classList.toggle('sidebar-collapsed');
+            localStorage.setItem('ecomining_sidebar_collapsed', collapsed ? '1' : '0');
+            setTimeout(() => window.dispatchEvent(new Event('resize')), 240);
+        });
 
         document.getElementById('btn-shell-logout')?.addEventListener('click', async () => {
             try {
