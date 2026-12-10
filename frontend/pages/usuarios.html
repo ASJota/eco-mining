@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>EcoMining — Cadastro de Usuários</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/assets/css/main.css?v=4.0" />
+</head>
+<body>
+    <div class="app-layout">
+        <aside id="app-sidebar" class="app-sidebar"></aside>
+
+        <div class="app-main">
+            <header id="app-topbar" class="topbar"></header>
+
+            <main class="page-content">
+                <!-- Resumo Rapido -->
+                <section id="usr-kpis" class="grid-kpis"></section>
+
+                <!-- Layout Direto: Formulario de Cadastro + Lista de Usuarios -->
+                <section style="display:grid;grid-template-columns:minmax(300px, 370px) minmax(0, 1fr);gap:16px;align-items:start" class="usr-split-grid">
+                    <!-- Coluna Esquerda: Cadastro / Edicao Direta -->
+                    <div class="card">
+                        <div class="card-header">
+                            <h2 id="usr-form-title" class="card-title">Novo Usuário</h2>
+                            <button id="btn-usr-limpar" type="button" class="btn btn-secondary btn-sm" style="display:none">Cancelar edição</button>
+                        </div>
+                        <form id="form-cadastro-usuario" class="card-body" style="display:flex;flex-direction:column;gap:12px">
+                            <input id="usr-id" type="hidden" />
+
+                            <div class="form-group">
+                                <label for="usr-nome" class="form-label">Nome completo *</label>
+                                <input id="usr-nome" type="text" class="form-control" required placeholder="Ex: Fernanda Oliveira" />
+                            </div>
+
+                            <div class="form-group">
+                                <label for="usr-email" class="form-label">E-mail corporativo *</label>
+                                <input id="usr-email" type="email" class="form-control" required placeholder="nome@ecomining.com.br" />
+                            </div>
+
+                            <div class="grid-2">
+                                <div class="form-group">
+                                    <label for="usr-perfil" class="form-label">Perfil de acesso *</label>
+                                    <select id="usr-perfil" class="form-control" required>
+                                        <option value="tecnico">Técnico</option>
+                                        <option value="gestor">Gestor</option>
+                                        <option value="admin">Admin</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label for="usr-ativo" class="form-label">Status</label>
+                                    <select id="usr-ativo" class="form-control">
+                                        <option value="1">Ativo</option>
+                                        <option value="0">Bloqueado</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="form-group">
+                                <label id="lbl-usr-senha" for="usr-senha" class="form-label">Senha inicial (mín. 6 dígitos) *</label>
+                                <input id="usr-senha" type="password" class="form-control" minlength="6" required placeholder="••••••" />
+                            </div>
+
+                            <div id="usr-role-hint" style="background:var(--fundo-tela);border:1px solid var(--borda-tela);border-radius:8px;padding:9px 11px;font-size:11.5px;color:var(--slate-700)">
+                                <strong>Técnico:</strong> opera ações SLA, checklist, fotos e vistorias.
+                            </div>
+
+                            <button id="btn-usr-submit" type="submit" class="btn btn-primary" style="width:100%;margin-top:4px">
+                                Cadastrar Usuário
+                            </button>
+                        </form>
+                    </div>
+
+                    <!-- Coluna Direita: Tabela e Filtros -->
+                    <div class="card">
+                        <div class="card-header">
+                            <h2 class="card-title">Usuários Cadastrados</h2>
+                            <div style="display:flex;gap:8px;flex-wrap:wrap">
+                                <input id="flt-usr-busca" type="search" class="form-control" placeholder="Buscar nome ou e-mail..." style="width:200px;padding:6px 10px" />
+                                <select id="flt-usr-perfil" class="form-control" style="width:auto;padding:6px 10px">
+                                    <option value="">Todos os perfis</option>
+                                    <option value="tecnico">Técnico</option>
+                                    <option value="gestor">Gestor</option>
+                                    <option value="admin">Admin</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="table-wrap">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Nome</th>
+                                        <th>E-mail</th>
+                                        <th>Perfil</th>
+                                        <th>Status</th>
+                                        <th>Último Acesso</th>
+                                        <th>Ações</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tbody-usuarios"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+            </main>
+        </div>
+    </div>
+
+    <script src="/assets/js/core.js?v=4.0"></script>
+    <script src="/assets/js/usuarios.js?v=4.0"></script>
+</body>
+</html>

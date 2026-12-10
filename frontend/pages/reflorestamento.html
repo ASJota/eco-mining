@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>EcoMining — Reflorestamento</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/assets/css/main.css?v=4.0" />
+</head>
+<body>
+    <div class="app-layout">
+        <aside id="app-sidebar" class="app-sidebar"></aside>
+
+        <div class="app-main">
+            <header id="app-topbar" class="topbar"></header>
+
+            <main class="page-content">
+                <!-- Progresso % Reflorestado -->
+                <section id="grid-progresso-reflorestamento" class="grid-2"></section>
+
+                <!-- Abas + Botoes Rapidos em 1 unica linha -->
+                <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+                    <div class="tab-bar">
+                        <button type="button" class="tab-btn active" data-ref-tab="talhoes">Talhões Plantados</button>
+                        <button type="button" class="tab-btn" data-ref-tab="vistorias">Vistorias de Campo</button>
+                    </div>
+                    <div style="display:flex;gap:8px;flex-wrap:wrap">
+                        <button id="btn-nova-area" type="button" class="btn btn-secondary btn-sm" style="display:none">+ Nova Área</button>
+                        <button id="btn-nova-vistoria" type="button" class="btn btn-secondary btn-sm">+ Vistoria</button>
+                        <button id="btn-novo-talhao" type="button" class="btn btn-primary btn-sm">+ Novo Talhão</button>
+                    </div>
+                </div>
+
+                <!-- Aba 1: Talhoes -->
+                <section id="sec-ref-talhoes" class="card">
+                    <div class="table-wrap">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Talhão</th>
+                                    <th>Área</th>
+                                    <th>Plantado</th>
+                                    <th>Mudas</th>
+                                    <th>Sobrevivência</th>
+                                    <th>Espécies Nativas</th>
+                                    <th>Plantio</th>
+                                    <th>Ação</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbody-talhoes"></tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- Aba 2: Vistorias -->
+                <section id="sec-ref-vistorias" class="card" style="display:none">
+                    <div class="table-wrap">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Data</th>
+                                    <th>Talhão</th>
+                                    <th>Técnico</th>
+                                    <th>Sobrevivência</th>
+                                    <th>Altura Média</th>
+                                    <th>Observações</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbody-vistorias"></tbody>
+                        </table>
+                    </div>
+                </section>
+            </main>
+        </div>
+    </div>
+
+    <!-- Modal Novo Talhao -->
+    <div id="modal-talhao" class="modal-backdrop">
+        <div class="modal-panel">
+            <div class="modal-header">
+                <h3>Novo Talhão</h3>
+                <button type="button" class="modal-close" data-close-modal="modal-talhao">✕</button>
+            </div>
+            <form id="form-talhao" class="modal-body">
+                <div class="form-group">
+                    <label class="form-label">Área *</label>
+                    <select id="tal-area" class="form-control" required></select>
+                </div>
+                <div class="grid-2">
+                    <div class="form-group">
+                        <label class="form-label">Nome do Talhão *</label>
+                        <input id="tal-nome" type="text" class="form-control" required placeholder="Talhão N4-C" />
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Área Plantada (ha) *</label>
+                        <input id="tal-ha" type="number" step="0.01" min="0.1" class="form-control" required placeholder="14.5" />
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Espécies Nativas *</label>
+                    <input id="tal-especies" type="text" class="form-control" required placeholder="Castanheira, Ipê-amarelo, Jatobá" />
+                </div>
+                <div class="grid-2">
+                    <div class="form-group">
+                        <label class="form-label">Qtd. Mudas *</label>
+                        <input id="tal-mudas" type="number" min="1" value="15000" class="form-control" required />
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Data do Plantio *</label>
+                        <input id="tal-data" type="date" class="form-control" required />
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary">Salvar Talhão</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Vistoria -->
+    <div id="modal-vistoria" class="modal-backdrop">
+        <div class="modal-panel">
+            <div class="modal-header">
+                <h3>Registrar Vistoria</h3>
+                <button type="button" class="modal-close" data-close-modal="modal-vistoria">✕</button>
+            </div>
+            <form id="form-vistoria" class="modal-body">
+                <div class="form-group">
+                    <label class="form-label">Talhão *</label>
+                    <select id="vis-talhao" class="form-control" required></select>
+                </div>
+                <div class="grid-2">
+                    <div class="form-group">
+                        <label class="form-label">Sobrevivência (%) *</label>
+                        <input id="vis-taxa" type="number" step="0.1" min="0" max="100" value="93.5" class="form-control" required />
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Altura Média (cm) *</label>
+                        <input id="vis-altura" type="number" step="0.1" min="0" value="115.0" class="form-control" required />
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Observações *</label>
+                    <textarea id="vis-obs" class="form-control" required></textarea>
+                </div>
+                <button type="submit" class="btn btn-primary">Salvar Vistoria</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Nova Area (Gestor / Admin) -->
+    <div id="modal-area-crud" class="modal-backdrop">
+        <div class="modal-panel">
+            <div class="modal-header">
+                <h3>Nova Área Monitorada</h3>
+                <button type="button" class="modal-close" data-close-modal="modal-area-crud">✕</button>
+            </div>
+            <form id="form-area-crud" class="modal-body">
+                <div class="form-group">
+                    <label class="form-label">Nome *</label>
+                    <input id="area-nome" type="text" class="form-control" required />
+                </div>
+                <div class="grid-2">
+                    <div class="form-group">
+                        <label class="form-label">Tipo *</label>
+                        <select id="area-tipo" class="form-control" required>
+                            <option value="desativada">Área Desativada</option>
+                            <option value="operacional">Lavra Operacional</option>
+                            <option value="reserva">Reserva Florestal</option>
+                            <option value="ponto_coleta">Ponto de Coleta</option>
+                            <option value="borda_urbana">Borda Urbana</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Área Total (ha) *</label>
+                        <input id="area-ha" type="number" step="0.01" min="0" class="form-control" required />
+                    </div>
+                </div>
+                <div class="grid-2">
+                    <div class="form-group">
+                        <label class="form-label">Latitude *</label>
+                        <input id="area-lat" type="number" step="0.000001" value="-6.058500" class="form-control" required />
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Longitude *</label>
+                        <input id="area-lon" type="number" step="0.000001" value="-49.903500" class="form-control" required />
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary">Salvar Área</button>
+            </form>
+        </div>
+    </div>
+
+    <script src="/assets/js/core.js?v=4.0"></script>
+    <script src="/assets/js/reflorestamento.js?v=4.0"></script>
+</body>
+</html>

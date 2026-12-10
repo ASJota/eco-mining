@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>EcoMining — Acesso ao Painel</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/assets/css/main.css?v=4.0" />
+</head>
+<body>
+    <div class="login-shell">
+        <div class="login-split-frame">
+            <!-- Coluna Esquerda: Autenticacao Limpa -->
+            <section class="login-left-col">
+                <div class="login-brand-bar">
+                    <div class="login-brand-logo">
+                        <svg width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3c-4.5 2.5-7 6.5-7 10.5A7 7 0 0019 13.5C19 9.5 16.5 5.5 12 3z"></path>
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v10"></path>
+                        </svg>
+                    </div>
+                    <span class="login-brand-name">EcoMining</span>
+                </div>
+
+                <div class="login-form-box">
+                    <div class="login-heading">
+                        <h1>Bem-vindo de volta</h1>
+                        <p>Informe seu e-mail e senha para acessar o painel.</p>
+                    </div>
+
+                    <form id="form-login" style="display:flex;flex-direction:column;gap:14px">
+                        <div id="login-error" style="display:none;background:var(--danger-50);border:1px solid #f8b4b4;color:#9b2c2c;padding:10px 12px;border-radius:9px;font-size:12px;font-weight:500"></div>
+
+                        <div class="form-group">
+                            <label for="email" class="form-label">E-mail</label>
+                            <div class="login-input-wrap">
+                                <input id="email" type="email" class="login-input" placeholder="usuario@ecomining.com.br" required autocomplete="username" />
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="senha" class="form-label">Senha</label>
+                            <div class="login-input-wrap">
+                                <input id="senha" type="password" class="login-input has-icon" placeholder="••••••••" required autocomplete="current-password" />
+                                <button id="btn-toggle-senha" type="button" class="login-eye-btn" aria-label="Mostrar ou ocultar senha" title="Mostrar/ocultar senha">
+                                    <svg id="icon-eye" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="login-aux-row">
+                            <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer">
+                                <input id="chk-lembrar" type="checkbox" checked style="accent-color:var(--verde-claro)" />
+                                <span>Manter conectado</span>
+                            </label>
+                        </div>
+
+                        <button id="btn-submit-login" type="submit" class="btn btn-primary login-submit-btn">
+                            Entrar
+                        </button>
+
+                        <div class="login-divider">Ou acesse com perfil de demonstração</div>
+
+                        <div class="demo-grid">
+                            <button type="button" class="demo-card-btn" data-email="tecnico@ecomining.com.br">
+                                <strong style="font-size:12px;color:var(--verde-escuro)">Técnico</strong>
+                                <span style="font-size:10.5px;color:var(--slate-500)">Campo & SLA</span>
+                            </button>
+                            <button type="button" class="demo-card-btn" data-email="gestor@ecomining.com.br">
+                                <strong style="font-size:12px;color:var(--verde-escuro)">Gestor</strong>
+                                <span style="font-size:10.5px;color:var(--slate-500)">Áreas & MTTR</span>
+                            </button>
+                            <button type="button" class="demo-card-btn" data-email="admin@ecomining.com.br">
+                                <strong style="font-size:12px;color:var(--verde-claro)">Admin</strong>
+                                <span style="font-size:10.5px;color:var(--slate-500)">Simulador IoT</span>
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <div aria-hidden="true"></div>
+            </section>
+
+            <!-- Coluna Direita: Showcase Visual na Paleta Oficial (#143732 e #14785F) -->
+            <aside class="login-right-showcase" aria-hidden="true">
+                <div class="showcase-copy">
+                    <h2 style="margin:0">Monitore áreas em tempo real.</h2>
+                </div>
+
+                <div class="showcase-stage">
+                    <div class="mock-window">
+                        <div class="mock-top-grid">
+                            <!-- Coluna 1: KPIs empilhados -->
+                            <div class="mock-col-stack">
+                                <div class="mock-kpi-accent">
+                                    <div style="font-size:9.5px;opacity:0.85;font-weight:500">IQA Médio Regional</div>
+                                    <div style="font-size:20px;font-weight:700;margin:4px 0">88,4 pts</div>
+                                    <span style="display:inline-block;font-size:9px;background:rgba(255,255,255,0.18);padding:2px 6px;border-radius:999px">
+                                        +4,2% • Qualidade Ótima
+                                    </span>
+                                </div>
+                                <div class="mock-kpi-light">
+                                    <div style="font-size:9.5px;color:var(--slate-500);font-weight:600">Área Reflorestada</div>
+                                    <div style="font-size:17px;font-weight:700;color:var(--verde-escuro);margin:3px 0">64,8%</div>
+                                    <div style="font-size:9px;color:var(--verde-claro);font-weight:600">↑ 94.600 mudas nativas</div>
+                                </div>
+                            </div>
+
+                            <!-- Coluna 2: Curva de Telemetria -->
+                            <div class="mock-card-mini">
+                                <div>
+                                    <div style="font-size:9.5px;color:var(--slate-500);font-weight:600">Ciclo Telemetria</div>
+                                    <div style="font-size:15px;font-weight:700;color:var(--verde-escuro);margin-top:2px">00:00:25</div>
+                                </div>
+                                <svg viewBox="0 0 120 55" style="width:100%;height:56px;overflow:visible">
+                                    <defs>
+                                        <linearGradient id="ecoAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                                            <stop offset="0%" stop-color="#14785F" stop-opacity="0.32" />
+                                            <stop offset="100%" stop-color="#14785F" stop-opacity="0.0" />
+                                        </linearGradient>
+                                    </defs>
+                                    <path d="M2,42 Q22,25 38,32 T74,18 T118,12 L118,52 L2,52 Z" fill="url(#ecoAreaGrad)" />
+                                    <path d="M2,42 Q22,25 38,32 T74,18 T118,12" fill="none" stroke="#14785F" stroke-width="2.3" stroke-linecap="round" />
+                                    <circle cx="74" cy="18" r="3" fill="#143732" />
+                                </svg>
+                                <div style="font-size:9px;color:var(--verde-claro);font-weight:600">● Heartbeat automático</div>
+                            </div>
+
+                            <!-- Coluna 3: Barras Verticais -->
+                            <div class="mock-card-mini">
+                                <div style="font-size:9.5px;color:var(--slate-500);font-weight:600">Cobertura por Setor</div>
+                                <div style="display:flex;align-items:flex-end;gap:8px;height:66px;padding-top:8px">
+                                    <span style="width:12px;height:48%;background:#C8D7D2;border-radius:999px"></span>
+                                    <span style="width:12px;height:86%;background:linear-gradient(180deg,#14785F,#143732);border-radius:999px"></span>
+                                    <span style="width:12px;height:64%;background:#14785F;border-radius:999px;opacity:0.75"></span>
+                                    <span style="width:12px;height:38%;background:#C8D7D2;border-radius:999px"></span>
+                                </div>
+                                <div style="font-size:9px;color:var(--slate-500)">Carajás N4 / N5</div>
+                            </div>
+                        </div>
+
+                        <!-- Faixa Inferior: Mini Tabela de Sensores -->
+                        <div class="mock-table-card">
+                            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+                                <strong style="font-size:10.5px;color:var(--verde-escuro)">Últimas Leituras IoT</strong>
+                                <span style="font-size:9px;color:var(--slate-500)">Tempo real</span>
+                            </div>
+                            <div class="mock-table-row">
+                                <strong>SNS-HID-102</strong>
+                                <span>APA Igarapé Gelado</span>
+                                <span>18,6 NTU</span>
+                                <span class="badge badge-normal" style="font-size:8.5px;padding:1px 6px">Normal</span>
+                            </div>
+                            <div class="mock-table-row">
+                                <strong>SNS-AIR-202</strong>
+                                <span>Borda Cidade Jardim</span>
+                                <span>58,2 µg/m³</span>
+                                <span class="badge badge-normal" style="font-size:8.5px;padding:1px 6px">Normal</span>
+                            </div>
+                            <div class="mock-table-row">
+                                <strong>SNS-THM-401</strong>
+                                <span>Reserva Florestal</span>
+                                <span>66,5 °C</span>
+                                <span class="badge badge-alerta" style="font-size:8.5px;padding:1px 6px">Alerta</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Card Flutuante Lateral com Gauge Semicircular -->
+                    <div class="mock-floating-gauge">
+                        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+                            <strong style="font-size:10px;color:var(--verde-escuro)">Parque de Sensores</strong>
+                            <span style="font-size:8.5px;color:var(--slate-500)">Ativos</span>
+                        </div>
+                        <svg viewBox="0 0 120 68" style="width:100%;height:70px">
+                            <path d="M14,58 A46,46 0 0,1 106,58" fill="none" stroke="#F0F5F5" stroke-width="11" stroke-linecap="round" />
+                            <path d="M14,58 A46,46 0 0,1 88,21" fill="none" stroke="#143732" stroke-width="11" stroke-linecap="round" />
+                            <path d="M56,12 A46,46 0 0,1 103,43" fill="none" stroke="#14785F" stroke-width="11" stroke-linecap="round" />
+                            <text x="60" y="50" text-anchor="middle" font-size="13" font-weight="700" fill="#143732">10 Unidades</text>
+                            <text x="60" y="62" text-anchor="middle" font-size="7.5" fill="#63807b">Malha Carajás</text>
+                        </svg>
+                        <div style="display:flex;flex-direction:column;gap:3px;font-size:9px;color:var(--slate-600);margin-top:2px">
+                            <div style="display:flex;justify-content:space-between"><span><b style="color:#143732">●</b> Água & Ar</span><strong>5</strong></div>
+                            <div style="display:flex;justify-content:space-between"><span><b style="color:#14785F">●</b> Focos Térmicos</span><strong>3</strong></div>
+                            <div style="display:flex;justify-content:space-between"><span><b style="color:#87a19c">●</b> Acústico</span><strong>2</strong></div>
+                        </div>
+                    </div>
+                </div>
+            </aside>
+        </div>
+    </div>
+
+    <script>
+        (async () => {
+            try {
+                const res = await fetch('/api/auth/me', { credentials: 'same-origin' });
+                const data = await res.json();
+                if (data && data.autenticado) {
+                    window.location.href = data.rota_inicial || '/pages/dashboard.html?v=4.0';
+                }
+            } catch {
+                // Permanece no login
+            }
+        })();
+
+        // Mostrar / ocultar senha
+        document.getElementById('btn-toggle-senha').addEventListener('click', () => {
+            const input = document.getElementById('senha');
+            input.type = input.type === 'password' ? 'text' : 'password';
+        });
+
+        // Preenchimento rapido das contas de demonstracao
+        document.querySelectorAll('.demo-card-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.demo-card-btn').forEach((b) => b.classList.remove('active'));
+                btn.classList.add('active');
+                document.getElementById('email').value = btn.dataset.email;
+                document.getElementById('senha').value = '123456';
+            });
+        });
+
+        document.getElementById('form-login').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const errEl = document.getElementById('login-error');
+            const btn = document.getElementById('btn-submit-login');
+            errEl.style.display = 'none';
+            btn.disabled = true;
+
+            try {
+                const resp = await fetch('/api/auth/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'same-origin',
+                    body: JSON.stringify({
+                        email: document.getElementById('email').value.trim(),
+                        senha: document.getElementById('senha').value,
+                    }),
+                });
+                const payload = await resp.json();
+                if (!resp.ok) {
+                    throw new Error(payload.mensagem || 'Não foi possível autenticar.');
+                }
+                window.location.href = payload.redirect || '/pages/dashboard.html?v=4.0';
+            } catch (err) {
+                errEl.textContent = err.message;
+                errEl.style.display = 'block';
+                btn.disabled = false;
+            }
+        });
+    </script>
+</body>
+</html>

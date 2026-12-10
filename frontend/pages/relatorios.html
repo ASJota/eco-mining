@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>EcoMining — Relatórios</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/assets/css/main.css?v=4.0" />
+</head>
+<body>
+    <div class="app-layout">
+        <aside id="app-sidebar" class="app-sidebar"></aside>
+
+        <div class="app-main">
+            <header id="app-topbar" class="topbar"></header>
+
+            <main class="page-content">
+                <!-- Filtros Compactos & Exportacao -->
+                <section class="card no-print">
+                    <div class="card-header">
+                        <h2 class="card-title">Filtros</h2>
+                        <div style="display:flex;gap:8px;flex-wrap:wrap">
+                            <button id="btn-export-csv" type="button" class="btn btn-secondary btn-sm">Exportar CSV</button>
+                            <button id="btn-export-pdf" type="button" class="btn btn-primary btn-sm">Emitir PDF</button>
+                        </div>
+                    </div>
+                    <div class="card-body form-grid">
+                        <select id="rel-area" class="form-control">
+                            <option value="">Todas as áreas</option>
+                        </select>
+                        <select id="rel-tipo" class="form-control">
+                            <option value="">Todos os sensores</option>
+                            <option value="turbidez">Água / Turbidez</option>
+                            <option value="qualidade_ar">Poeira / PM10</option>
+                            <option value="ruido">Ruído</option>
+                            <option value="temperatura_foco">Foco Térmico</option>
+                        </select>
+                        <select id="rel-class" class="form-control">
+                            <option value="">Todas classificações</option>
+                            <option value="Normal">Normal</option>
+                            <option value="Atencao">Atenção</option>
+                            <option value="Alerta">Alerta</option>
+                        </select>
+                        <input id="rel-inicio" type="date" class="form-control" />
+                        <input id="rel-fim" type="date" class="form-control" />
+                        <button id="btn-aplicar-rel" type="button" class="btn btn-primary">Filtrar</button>
+                    </div>
+                </section>
+
+                <!-- KPIs Resumo -->
+                <section id="rel-kpis" class="grid-kpis"></section>
+
+                <!-- Abas para evitar 3 tabelas gigantes empilhadas -->
+                <div class="tab-bar no-print">
+                    <button type="button" class="tab-btn active" data-rel-tab="telemetria">Telemetria</button>
+                    <button type="button" class="tab-btn" data-rel-tab="auditoria">Auditoria RBAC</button>
+                    <button type="button" class="tab-btn" data-rel-tab="disparos">Disparos Externos</button>
+                </div>
+
+                <!-- Aba 1: Telemetria -->
+                <section id="sec-rel-telemetria" class="card">
+                    <div class="table-wrap">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Data / Hora</th>
+                                    <th>Sensor</th>
+                                    <th>Área</th>
+                                    <th>Valor</th>
+                                    <th>Classificação</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbody-rel-telemetria"></tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- Aba 2: Auditoria -->
+                <section id="sec-rel-auditoria" class="card" style="display:none">
+                    <div class="card-header no-print">
+                        <h3 class="card-title">Logs de Auditoria</h3>
+                        <select id="flt-auditoria-modulo" class="form-control" style="width:auto">
+                            <option value="">Todos os módulos</option>
+                            <option value="AUTH">Autenticação</option>
+                            <option value="ACOES_CORRETIVAS">Ações Corretivas</option>
+                            <option value="LIMITES">Limites</option>
+                            <option value="AREAS">Áreas</option>
+                            <option value="REFLORESTAMENTO">Reflorestamento</option>
+                            <option value="SIMULADOR_IOT">Simulador IoT</option>
+                            <option value="ADMIN_USUARIOS">Usuários</option>
+                        </select>
+                    </div>
+                    <div class="table-wrap">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Data / Hora</th>
+                                    <th>Usuário</th>
+                                    <th>Perfil</th>
+                                    <th>Módulo</th>
+                                    <th>Operação</th>
+                                    <th>Detalhes</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbody-auditoria"></tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- Aba 3: Disparos Externos -->
+                <section id="sec-rel-disparos" class="card" style="display:none">
+                    <div class="table-wrap">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Data / Hora</th>
+                                    <th>Canal</th>
+                                    <th>Destinatário</th>
+                                    <th>Área / Alerta</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbody-disparos-auditoria"></tbody>
+                        </table>
+                    </div>
+                </section>
+            </main>
+        </div>
+    </div>
+
+    <script src="/assets/js/core.js?v=4.0"></script>
+    <script src="/assets/js/relatorios.js?v=4.0"></script>
+</body>
+</html>
