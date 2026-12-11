@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>EcoMining — Sensores IoT</title>
+    <title>EcoMining — Sensores</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -17,107 +17,107 @@
             <header id="app-topbar" class="topbar"></header>
 
             <main class="page-content">
-                <!-- Abas Unificadas por Perfil (Sensores | Limites & SLA | Simulador) -->
-                <div id="iot-tabs-bar" class="tab-bar" style="display:none">
-                    <button type="button" class="tab-btn active" data-iot-tab="sensores">Parque de Sensores</button>
-                    <button id="tab-iot-limites" type="button" class="tab-btn" data-iot-tab="limites" style="display:none">Limites & SLA</button>
-                    <button id="tab-iot-simulador" type="button" class="tab-btn" data-iot-tab="simulador" style="display:none">Simulador Ao Vivo</button>
-                </div>
+                <!-- Barra Unificada: Abas à esquerda + Filtros e Novo Sensor à direita -->
+                <section class="card iot-toolbar-card">
+                    <div class="card-body iot-toolbar-body">
+                        <div id="iot-tabs-bar" class="tab-bar">
+                            <button type="button" class="tab-btn active" data-iot-tab="sensores">Sensores</button>
+                            <button id="tab-iot-limites" type="button" class="tab-btn" data-iot-tab="limites" style="display:none">Parâmetros</button>
+                            <button id="tab-iot-simulador" type="button" class="tab-btn" data-iot-tab="simulador" style="display:none">Simulador</button>
+                        </div>
+
+                        <div id="iot-sensores-controls" class="iot-toolbar-controls">
+                            <select id="flt-iot-tipo" class="form-control">
+                                <option value="">Todos os tipos</option>
+                                <option value="turbidez">Água / Turbidez</option>
+                                <option value="qualidade_ar">Ar / Poeira PM10</option>
+                                <option value="ruido">Ruído</option>
+                                <option value="temperatura_foco">Foco Térmico</option>
+                            </select>
+                            <select id="flt-iot-status" class="form-control">
+                                <option value="">Todos os status</option>
+                                <option value="Online">Ativo</option>
+                                <option value="Offline">Offline</option>
+                                <option value="Manutencao">Manutenção</option>
+                            </select>
+                            <button id="btn-novo-sensor" type="button" class="btn btn-primary" style="display:none">+ Novo Sensor</button>
+                        </div>
+                    </div>
+                </section>
 
                 <!-- ABA 1: Parque de Sensores (Todos os perfis; CRUD habilitado para Admin) -->
                 <div id="pane-iot-sensores" style="display:flex;flex-direction:column;gap:16px">
-                    <section class="card">
-                        <div class="card-body" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px">
-                            <div style="display:flex;flex-wrap:wrap;gap:10px">
-                                <select id="flt-iot-tipo" class="form-control" style="width:auto">
-                                    <option value="">Todos os tipos</option>
-                                    <option value="turbidez">Água / Turbidez</option>
-                                    <option value="qualidade_ar">Ar / Poeira PM10</option>
-                                    <option value="ruido">Ruído</option>
-                                    <option value="temperatura_foco">Foco Térmico</option>
-                                </select>
-                                <select id="flt-iot-status" class="form-control" style="width:auto">
-                                    <option value="">Todos os status</option>
-                                    <option value="Online">Online</option>
-                                    <option value="Offline">Offline</option>
-                                    <option value="Manutencao">Manutenção</option>
-                                </select>
-                            </div>
-                            <div style="display:flex;gap:8px;flex-wrap:wrap">
-                                <button id="btn-run-watchdog" type="button" class="btn btn-secondary btn-sm">Verificar Watchdog</button>
-                                <button id="btn-novo-sensor" type="button" class="btn btn-primary btn-sm" style="display:none">+ Novo Sensor</button>
-                            </div>
-                        </div>
-                    </section>
-
                     <section id="grid-sensores-iot" class="grid-sensors"></section>
                 </div>
 
-                <!-- ABA 2: Limites & SLA (Gestor / Admin) -->
+                <!-- ABA 2: Parâmetros (Gestor / Admin) -->
                 <div id="pane-iot-limites" style="display:none;flex-direction:column;gap:16px">
-                    <section id="grid-cards-limites" class="grid-2"></section>
+                    <section id="grid-cards-limites" class="limites-stack"></section>
                 </div>
 
-                <!-- ABA 3: Simulador de Cenarios Ao Vivo (Admin) -->
+                <!-- ABA 3: Simulador (Admin) -->
                 <div id="pane-iot-simulador" style="display:none;flex-direction:column;gap:16px">
-                    <section class="card">
-                        <div class="card-body" style="display:flex;flex-direction:column;gap:14px">
-                            <div class="grid-3">
-                                <div style="border:1px solid var(--borda-tela);border-radius:10px;padding:12px;display:flex;flex-direction:column;justify-content:space-between;gap:10px">
-                                    <div>
-                                        <span class="badge badge-alerta">Hídrico</span>
-                                        <h4 style="margin:6px 0 2px;font-size:13px">Pico de Turbidez</h4>
-                                        <p style="margin:0;font-size:11.5px;color:var(--slate-600)">160–215 NTU no Rio Parauapebas.</p>
-                                    </div>
-                                    <button type="button" class="btn btn-danger btn-sm btn-cenario" data-cenario="pico_turbidez_igarape">Disparar</button>
-                                </div>
-
-                                <div style="border:1px solid var(--borda-tela);border-radius:10px;padding:12px;display:flex;flex-direction:column;justify-content:space-between;gap:10px">
-                                    <div>
-                                        <span class="badge badge-alerta">Geofence</span>
-                                        <h4 style="margin:6px 0 2px;font-size:13px">Foco de Queimada</h4>
-                                        <p style="margin:0;font-size:11.5px;color:var(--slate-600)">70–84 °C próximo à borda urbana.</p>
-                                    </div>
-                                    <button type="button" class="btn btn-danger btn-sm btn-cenario" data-cenario="foco_calor_borda_urbana">Disparar</button>
-                                </div>
-
-                                <div style="border:1px solid var(--borda-tela);border-radius:10px;padding:12px;display:flex;flex-direction:column;justify-content:space-between;gap:10px">
-                                    <div>
-                                        <span class="badge badge-atencao">Lavra N5</span>
-                                        <h4 style="margin:6px 0 2px;font-size:13px">Detonação (PM10 + Ruído)</h4>
-                                        <p style="margin:0;font-size:11.5px;color:var(--slate-600)">Pico de poeira e dB.</p>
-                                    </div>
-                                    <button type="button" class="btn btn-warning btn-sm btn-cenario" data-cenario="nuvem_poeira_lavra_n5">Disparar</button>
-                                </div>
-
-                                <div style="border:1px solid var(--borda-tela);border-radius:10px;padding:12px;display:flex;flex-direction:column;justify-content:space-between;gap:10px">
-                                    <div>
-                                        <span class="badge badge-offline">Watchdog</span>
-                                        <h4 style="margin:6px 0 2px;font-size:13px">Queda de Sensor</h4>
-                                        <p style="margin:0;font-size:11.5px;color:var(--slate-600)">Simula bateria 1% e perda de sinal.</p>
-                                    </div>
-                                    <button type="button" class="btn btn-secondary btn-sm btn-cenario" data-cenario="falha_sensor_watchdog">Simular Offline</button>
-                                </div>
-
-                                <div style="border:1px solid var(--borda-tela);border-radius:10px;padding:12px;display:flex;flex-direction:column;justify-content:space-between;gap:10px">
-                                    <div>
-                                        <span class="badge badge-normal">Restauração</span>
-                                        <h4 style="margin:6px 0 2px;font-size:13px">Normalizar Parque</h4>
-                                        <p style="margin:0;font-size:11.5px;color:var(--slate-600)">Restaura leituras e baterias.</p>
-                                    </div>
-                                    <button type="button" class="btn btn-primary btn-sm btn-cenario" data-cenario="normalizar_ambiente">Normalizar</button>
-                                </div>
-
-                                <form id="form-injecao-custom" style="border:1px solid var(--borda-tela);border-radius:10px;padding:12px;display:flex;flex-direction:column;justify-content:space-between;gap:8px;background:var(--fundo-tela)">
-                                    <strong style="font-size:12.5px;color:var(--verde-escuro)">Injeção Manual</strong>
-                                    <select id="sim-custom-sensor" class="form-control" required></select>
-                                    <div style="display:flex;gap:8px">
-                                        <input id="sim-custom-valor" type="number" step="0.1" placeholder="Valor" class="form-control" required />
-                                        <button type="submit" class="btn btn-primary btn-sm">Enviar</button>
-                                    </div>
-                                </form>
+                    <div class="sim-grid">
+                        <div class="sim-card">
+                            <div>
+                                <span class="badge badge-info">Hídrico</span>
+                                <h4>Pico de Turbidez</h4>
+                                <p>160–215 NTU no Rio Parauapebas.</p>
                             </div>
+                            <button type="button" class="btn btn-primary btn-sm btn-cenario" data-cenario="pico_turbidez_igarape">Disparar</button>
+                        </div>
 
+                        <div class="sim-card">
+                            <div>
+                                <span class="badge badge-info">Geofence</span>
+                                <h4>Foco de Queimada</h4>
+                                <p>70–84 °C próximo à borda urbana.</p>
+                            </div>
+                            <button type="button" class="btn btn-primary btn-sm btn-cenario" data-cenario="foco_calor_borda_urbana">Disparar</button>
+                        </div>
+
+                        <div class="sim-card">
+                            <div>
+                                <span class="badge badge-info">Lavra N5</span>
+                                <h4>Detonação (PM10 + Ruído)</h4>
+                                <p>Pico de poeira e dB.</p>
+                            </div>
+                            <button type="button" class="btn btn-primary btn-sm btn-cenario" data-cenario="nuvem_poeira_lavra_n5">Disparar</button>
+                        </div>
+
+                        <div class="sim-card">
+                            <div>
+                                <span class="badge badge-info">Watchdog</span>
+                                <h4>Queda de Sensor</h4>
+                                <p>Simula bateria 1% e perda de sinal.</p>
+                            </div>
+                            <button type="button" class="btn btn-secondary btn-sm btn-cenario" data-cenario="falha_sensor_watchdog">Simular Offline</button>
+                        </div>
+
+                        <div class="sim-card">
+                            <div>
+                                <span class="badge badge-info">Restauração</span>
+                                <h4>Normalizar Parque</h4>
+                                <p>Restaura leituras e baterias.</p>
+                            </div>
+                            <button type="button" class="btn btn-secondary btn-sm btn-cenario" data-cenario="normalizar_ambiente">Normalizar</button>
+                        </div>
+
+                        <form id="form-injecao-custom" class="sim-card">
+                            <div style="display:flex;flex-direction:column;gap:8px">
+                                <span class="badge badge-info" style="align-self:flex-start">Manual</span>
+                                <h4 style="margin-top:2px">Injeção Manual</h4>
+                                <select id="sim-custom-sensor" class="form-control" required></select>
+                            </div>
+                            <div style="display:flex;gap:8px">
+                                <input id="sim-custom-valor" type="number" step="0.1" placeholder="Valor" class="form-control" required />
+                                <button type="submit" class="btn btn-primary btn-sm">Enviar</button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <section class="card">
+                        <div class="card-body" style="padding:12px 16px">
                             <div id="sim-console-output" style="background:var(--verde-escuro);color:#d9eee8;font-family:monospace;font-size:12px;padding:10px 14px;border-radius:8px">
                                 [Simulador Pronto] Selecione um cenário acima.
                             </div>

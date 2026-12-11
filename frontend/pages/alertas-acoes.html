@@ -93,7 +93,7 @@
                     </div>
                     <form id="form-status-acao" class="card-body" style="display:flex;flex-direction:column;gap:10px">
                         <input id="inc-acao-id" type="hidden" />
-                        <div class="grid-2">
+                        <div class="grid-2" style="align-items:end">
                             <div class="form-group">
                                 <label class="form-label">Ação</label>
                                 <select id="inc-operacao" class="form-control">
@@ -103,8 +103,8 @@
                                     <option value="Pendente">Voltar para Pendente</option>
                                 </select>
                             </div>
-                            <div class="form-group" style="justify-content:flex-end">
-                                <button type="submit" class="btn btn-primary" style="margin-top:auto">Salvar Registro</button>
+                            <div class="form-group">
+                                <button type="submit" class="btn btn-primary">Salvar Registro</button>
                             </div>
                         </div>
                         <div class="form-group">
@@ -119,7 +119,7 @@
                         <h4 class="card-title">Delegação & Homologação</h4>
                         <button id="btn-validar-gestor" type="button" class="btn btn-primary btn-sm">✓ Homologar</button>
                     </div>
-                    <form id="form-delegar-acao" class="card-body form-grid">
+                    <form id="form-delegar-acao" class="card-body modal-delegar-grid">
                         <div class="form-group">
                             <label class="form-label">Responsável</label>
                             <select id="inc-resp-select" class="form-control"></select>
@@ -137,8 +137,8 @@
                             <label class="form-label">Prazo SLA</label>
                             <input id="inc-prazo-sla" type="datetime-local" class="form-control" />
                         </div>
-                        <div class="form-group" style="justify-content:flex-end">
-                            <button type="submit" class="btn btn-secondary" style="margin-top:auto">Delegar</button>
+                        <div class="form-group">
+                            <button type="submit" class="btn btn-secondary">Delegar</button>
                         </div>
                     </form>
                 </div>

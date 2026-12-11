@@ -7,6 +7,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <link rel="stylesheet" href="/assets/css/main.css?v=4.3" />
 </head>
 <body>
@@ -17,21 +18,44 @@
             <header id="app-topbar" class="topbar"></header>
 
             <main class="page-content">
-                <!-- Progresso % Reflorestado -->
-                <section id="grid-progresso-reflorestamento" class="grid-2"></section>
+                <!-- Mapa da Regiao + Card de Informacoes Integrado -->
+                <section class="card ref-showcase-card">
+                    <div class="ref-showcase-grid">
+                        <div class="ref-map-wrap">
+                            <div id="ref-map" class="ref-map"></div>
+                            <button id="ref-btn-sat" type="button" class="ref-map-sat-btn" title="Alternar entre Mapa e Satélite">
+                                <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <circle cx="12" cy="12" r="10"></circle>
+                                    <path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+                                </svg>
+                                <span id="ref-sat-label">Satélite</span>
+                            </button>
+                        </div>
 
-                <!-- Abas + Botoes Rapidos em 1 unica linha -->
-                <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
-                    <div class="tab-bar">
-                        <button type="button" class="tab-btn active" data-ref-tab="talhoes">Talhões Plantados</button>
-                        <button type="button" class="tab-btn" data-ref-tab="vistorias">Vistorias de Campo</button>
+                        <div class="ref-info-panel">
+                            <div style="display:flex;flex-direction:column;gap:10px">
+                                <select id="ref-area-select" class="form-control ref-area-select" aria-label="Selecionar área de reflorestamento"></select>
+                                <div id="ref-area-detalhe" style="display:flex;flex-direction:column;gap:10px"></div>
+                            </div>
+                            <div id="ref-resumo-geral" class="ref-summary-card"></div>
+                        </div>
                     </div>
-                    <div style="display:flex;gap:8px;flex-wrap:wrap">
-                        <button id="btn-nova-area" type="button" class="btn btn-secondary btn-sm" style="display:none">+ Nova Área</button>
-                        <button id="btn-nova-vistoria" type="button" class="btn btn-secondary btn-sm">+ Vistoria</button>
-                        <button id="btn-novo-talhao" type="button" class="btn btn-primary btn-sm">+ Novo Talhão</button>
+                </section>
+
+                <!-- Barra Unificada: Abas + Acoes -->
+                <section class="card iot-toolbar-card" style="margin-bottom:0">
+                    <div class="card-body iot-toolbar-body">
+                        <div class="tab-bar">
+                            <button type="button" class="tab-btn active" data-ref-tab="talhoes">Talhões Plantados</button>
+                            <button type="button" class="tab-btn" data-ref-tab="vistorias">Vistorias de Campo</button>
+                        </div>
+                        <div class="iot-toolbar-controls">
+                            <button id="btn-nova-area" type="button" class="btn btn-secondary" style="display:none">+ Nova Área</button>
+                            <button id="btn-nova-vistoria" type="button" class="btn btn-secondary">+ Vistoria</button>
+                            <button id="btn-novo-talhao" type="button" class="btn btn-primary">+ Novo Talhão</button>
+                        </div>
                     </div>
-                </div>
+                </section>
 
                 <!-- Aba 1: Talhoes -->
                 <section id="sec-ref-talhoes" class="card">
@@ -42,10 +66,7 @@
                                     <th>Talhão</th>
                                     <th>Área</th>
                                     <th>Plantado</th>
-                                    <th>Mudas</th>
                                     <th>Sobrevivência</th>
-                                    <th>Espécies Nativas</th>
-                                    <th>Plantio</th>
                                     <th>Ação</th>
                                 </tr>
                             </thead>
@@ -62,9 +83,7 @@
                                 <tr>
                                     <th>Data</th>
                                     <th>Talhão</th>
-                                    <th>Técnico</th>
                                     <th>Sobrevivência</th>
-                                    <th>Altura Média</th>
                                     <th>Observações</th>
                                 </tr>
                             </thead>
@@ -191,6 +210,7 @@
         </div>
     </div>
 
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script src="/assets/js/core.js?v=4.3"></script>
     <script src="/assets/js/reflorestamento.js?v=4.3"></script>
 </body>

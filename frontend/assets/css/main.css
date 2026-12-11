@@ -814,6 +814,8 @@ body {
     font-size: 11px;
     font-weight: 600;
     line-height: 1.3;
+    white-space: nowrap;
+    flex-shrink: 0;
 }
 
 .badge-normal,
@@ -836,8 +838,12 @@ body {
     color: #9b2c2c;
 }
 
-.badge-info,
 .badge-pendente {
+    background: #ffedd5;
+    color: #c2410c;
+}
+
+.badge-info {
     background: var(--info-100);
     color: var(--verde-escuro);
 }
@@ -1140,6 +1146,23 @@ textarea.form-control {
     display: flex;
     flex-direction: column;
     gap: 14px;
+}
+
+.modal-body > * {
+    flex-shrink: 0;
+}
+
+.grid-2 > *,
+.grid-3 > *,
+.form-grid > * {
+    min-width: 0;
+}
+
+.modal-delegar-grid {
+    display: grid;
+    grid-template-columns: 1.2fr 0.85fr 1.15fr auto;
+    gap: 12px;
+    align-items: end;
 }
 
 /* Toasts */
@@ -1745,5 +1768,488 @@ textarea.form-control {
     .card {
         box-shadow: none !important;
         break-inside: avoid;
+    }
+}
+
+/* ==========================================================================
+   Sensores IoT - Barra Unificada e Cards Aprimorados
+   ========================================================================== */
+.iot-toolbar-card {
+    margin-bottom: 16px;
+}
+
+.iot-toolbar-body {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 16px;
+}
+
+.iot-toolbar-card .tab-bar {
+    margin-bottom: 0;
+}
+
+.iot-toolbar-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-left: auto;
+}
+
+.iot-toolbar-controls .form-control {
+    width: auto;
+    min-width: 155px;
+    height: 36px;
+    padding: 6px 10px;
+    font-size: 13px;
+}
+
+.iot-toolbar-controls .btn {
+    height: 36px;
+    padding: 0 14px;
+    font-size: 13px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.sensor-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    border-top: 3px solid var(--verde-claro);
+    overflow: hidden;
+    transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+}
+
+.sensor-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(20, 55, 50, 0.08);
+    border-color: #b4c9c2;
+}
+
+.sensor-card--atencao,
+.sensor-card--alerta,
+.sensor-card--offline {
+    border-top-color: var(--verde-claro);
+}
+
+.sensor-card-header {
+    padding: 14px 16px 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 10px;
+    min-height: 60px;
+}
+
+.sensor-code-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    flex: 1;
+}
+
+.sensor-type-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: var(--verde-claro-suave);
+    color: var(--verde-escuro);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.sensor-code {
+    font-weight: 700;
+    font-size: 13.5px;
+    color: var(--verde-escuro);
+    letter-spacing: -0.01em;
+    line-height: 1.3;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.sensor-type-label {
+    font-size: 11.5px;
+    color: #526b65;
+    margin-top: 2px;
+}
+
+.sensor-card-body {
+    padding: 0 16px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    flex: 1;
+}
+
+.sensor-area-line {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12.5px;
+    color: #36524c;
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.sensor-area-line svg {
+    flex-shrink: 0;
+    color: var(--verde-claro);
+}
+
+.sensor-metric-box {
+    background: var(--fundo-tela);
+    border: 1px solid var(--borda-tela);
+    border-radius: 10px;
+    padding: 10px 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+}
+
+.sensor-metric-label {
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #5a746e;
+    font-weight: 600;
+}
+
+.sensor-metric-value {
+    font-size: 20px;
+    font-weight: 800;
+    color: var(--verde-escuro);
+    line-height: 1.15;
+    margin-top: 2px;
+}
+
+.sensor-metric-unit {
+    font-size: 12px;
+    font-weight: 600;
+    color: #526b65;
+    margin-left: 2px;
+}
+
+.sensor-meta-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    font-size: 11.5px;
+    color: #5a746e;
+}
+
+.sensor-battery {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 600;
+    color: var(--verde-escuro);
+}
+
+.sensor-battery-bar {
+    width: 44px;
+    height: 6px;
+    background: #e2ebe8;
+    border-radius: 999px;
+    overflow: hidden;
+}
+
+.sensor-battery-fill {
+    height: 100%;
+    border-radius: 999px;
+    transition: width 0.25s ease;
+}
+
+.sensor-card-footer {
+    padding: 10px 16px;
+    background: #f8fbfb;
+    border-top: 1px solid var(--borda-tela);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+}
+
+.sensor-card-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.btn-icon {
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.btn-icon-white {
+    background: var(--branco-card);
+    color: #111827;
+    border: 1px solid var(--borda-tela);
+}
+
+.btn-icon-white:hover {
+    background: var(--fundo-tela);
+    border-color: #9fb7af;
+    color: #000000;
+}
+
+.limites-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.limite-card {
+    border-top: 3px solid var(--verde-claro);
+}
+
+.limite-fields-grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.sim-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+}
+
+.sim-card {
+    background: var(--branco-card);
+    border: 1px solid var(--borda-tela);
+    border-top: 3px solid var(--verde-claro);
+    border-radius: var(--radius-md);
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 12px;
+    transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+}
+
+.sim-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(20, 55, 50, 0.08);
+    border-color: #b4c9c2;
+}
+
+.sim-card h4 {
+    margin: 8px 0 4px;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--verde-escuro);
+}
+
+.sim-card p {
+    margin: 0;
+    font-size: 12px;
+    color: #526b65;
+    line-height: 1.45;
+}
+
+@media (max-width: 900px) {
+    .iot-toolbar-controls {
+        margin-left: 0;
+        width: 100%;
+    }
+
+    .modal-delegar-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .limite-fields-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .sim-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* ==========================================================================
+   Reflorestamento - Mapa Integrado + Card de Informacoes
+   ========================================================================== */
+.ref-showcase-card {
+    overflow: hidden;
+    border-top: 3px solid var(--verde-claro);
+}
+
+.ref-showcase-grid {
+    display: grid;
+    grid-template-columns: 1.4fr 1fr;
+    min-height: 350px;
+}
+
+.ref-map-wrap {
+    position: relative;
+    min-height: 350px;
+    background: #e6efec;
+    border-right: 1px solid var(--borda-tela);
+}
+
+.ref-map {
+    width: 100%;
+    height: 100%;
+    min-height: 350px;
+    z-index: 1;
+}
+
+.ref-map-sat-btn {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    z-index: 500;
+    background: var(--branco-card);
+    color: var(--verde-escuro);
+    border: 1px solid var(--borda-tela);
+    border-radius: 9px;
+    padding: 6px 11px;
+    font-size: 12px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    box-shadow: 0 2px 8px rgba(20, 55, 50, 0.14);
+    transition: background 0.15s, border-color 0.15s;
+}
+
+.ref-map-sat-btn:hover,
+.ref-map-sat-btn.active {
+    background: var(--verde-escuro);
+    color: #ffffff;
+    border-color: var(--verde-escuro);
+}
+
+.ref-info-panel {
+    padding: 18px 20px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 12px;
+    background: var(--branco-card);
+}
+
+.ref-area-select {
+    font-weight: 600;
+    color: var(--verde-escuro);
+    background-color: var(--fundo-tela);
+    height: 38px;
+}
+
+.ref-progress-hero {
+    background: var(--fundo-tela);
+    border: 1px solid var(--borda-tela);
+    border-radius: 10px;
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.ref-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.ref-kpi-tile {
+    background: var(--fundo-tela);
+    border: 1px solid var(--borda-tela);
+    border-radius: 10px;
+    padding: 11px 14px;
+}
+
+.ref-kpi-tile span {
+    display: block;
+    font-size: 11px;
+    color: #526b65;
+    font-weight: 600;
+}
+
+.ref-kpi-tile strong {
+    display: block;
+    margin-top: 3px;
+    font-size: 16px;
+    color: var(--verde-escuro);
+    font-weight: 700;
+}
+
+.ref-summary-card {
+    background: var(--verde-claro-suave);
+    border: 1px solid #b6d6cb;
+    border-radius: 10px;
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+
+.ref-summary-card-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--verde-escuro);
+}
+
+.ref-summary-card-head strong {
+    font-size: 14px;
+    font-weight: 800;
+    color: var(--verde-claro);
+}
+
+.confirm-modal-panel {
+    max-width: 430px;
+}
+
+.confirm-modal-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    background: var(--danger-100);
+    color: #9b2c2c;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.confirm-modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+@media (max-width: 900px) {
+    .ref-showcase-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .ref-map-wrap {
+        min-height: 270px;
+        border-right: none;
+        border-bottom: 1px solid var(--borda-tela);
     }
 }
