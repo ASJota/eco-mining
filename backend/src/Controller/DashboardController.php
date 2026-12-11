@@ -49,7 +49,7 @@ final class DashboardController
 
         foreach ($areas as $a) {
             $somaIqa += (float) $a['iqa_atual'];
-            if ($a['tipo'] === 'desativada') {
+            if ($a['tipo'] === 'desativada' || (float) $a['area_plantada_ha'] > 0) {
                 $totalDesativadaHa += (float) $a['area_total_ha'];
                 $totalPlantadaDesativadaHa += (float) $a['area_plantada_ha'];
             }

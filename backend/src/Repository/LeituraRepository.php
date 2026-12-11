@@ -136,17 +136,24 @@ final class LeituraRepository
     public function listarJanelaReplay(string $inicioIso, string $fimIso): array
     {
         $stmt = $this->pdo->prepare(
-            'SELECT lt.id, lt.sensor_id, lt.area_id, lt.tipo_sensor, lt.valor, lt.unidade,
-                    lt.bateria_pct, lt.latitude, lt.longitude, lt.classificacao,
-                    lt.distancia_borda_m, lt.origem, lt.lido_em,
-                    s.codigo AS sensor_codigo, s.nome AS sensor_nome, a.nome AS area_nome
-             FROM leituras_telemetria lt
-             INNER JOIN sensores s ON s.id = lt.sensor_id
-             INNER JOIN areas_monitoradas a ON a.id = lt.area_id
-             WHERE lt.lido_em >= :inicio::timestamptz
-               AND lt.lido_em <= :fim::timestamptz
-             ORDER BY lt.lido_em ASC, lt.id ASC
-             LIMIT 2500'
+            "SELECT * FROM (
+                 SELECT DISTINCT ON (date_trunc('hour', lt.lido_em), lt.sensor_id)
+                        lt.id, lt.sensor_id, lt.area_id, lt.tipo_sensor, lt.valor, lt.unidade,
+                        lt.bateria_pct, lt.latitude, lt.longitude, lt.classificacao,
+                        lt.distancia_borda_m, lt.origem, lt.lido_em,
+                        s.codigo AS sensor_codigo, s.nome AS sensor_nome, a.nome AS area_nome
+                 FROM leituras_telemetria lt
+                 INNER JOIN sensores s ON s.id = lt.sensor_id
+                 INNER JOIN areas_monitoradas a ON a.id = lt.area_id
+                 WHERE lt.lido_em >= :inicio::timestamptz
+                   AND lt.lido_em <= :fim::timestamptz
+                 ORDER BY date_trunc('hour', lt.lido_em) ASC,
+                          lt.sensor_id ASC,
+                          CASE lt.classificacao WHEN 'Alerta' THEN 1 WHEN 'Atencao' THEN 2 ELSE 3 END ASC,
+                          lt.lido_em DESC,
+                          lt.id DESC
+             ) sub
+             ORDER BY sub.lido_em ASC, sub.id ASC"
         );
         $stmt->execute([
             ':inicio' => $inicioIso,

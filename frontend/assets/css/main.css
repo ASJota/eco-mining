@@ -317,7 +317,7 @@ body {
     gap: 16px;
     position: sticky;
     top: 0;
-    z-index: 60;
+    z-index: 700;
 }
 
 .topbar-title h1 {
@@ -448,7 +448,7 @@ body {
     display: none;
     flex-direction: column;
     overflow: hidden;
-    z-index: 200;
+    z-index: 750;
 }
 
 .notif-dropdown.open {
@@ -1222,13 +1222,15 @@ textarea.form-control {
     display: flex;
     align-items: center;
     justify-content: center;
+    flex-shrink: 0;
 }
 
-.login-brand-name {
-    font-size: 18px;
-    font-weight: 700;
-    color: var(--verde-escuro);
-    letter-spacing: -0.02em;
+.login-brand-img {
+    height: 24px;
+    width: auto;
+    display: block;
+    object-fit: contain;
+    transform: translateY(3px);
 }
 
 .login-form-box {

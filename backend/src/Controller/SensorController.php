@@ -71,10 +71,10 @@ final class SensorController
 
         if (trim((string) ($body['codigo'] ?? '')) === '') {
             $prefixos = [
-                Sensor::TIPO_TURBIDEZ => 'HID',
-                Sensor::TIPO_QUALIDADE_AR => 'AIR',
-                Sensor::TIPO_RUIDO => 'NOI',
-                Sensor::TIPO_FOCO_TERMICO => 'THM',
+                'turbidez' => 'HID',
+                'qualidade_ar' => 'AIR',
+                'ruido' => 'NOI',
+                'temperatura_foco' => 'THM',
             ];
             $pref = $prefixos[$body['tipo_sensor']] ?? 'SNS';
             $body['codigo'] = sprintf('SNS-%s-%04d', $pref, random_int(100, 9999));
