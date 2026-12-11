@@ -224,6 +224,13 @@ window.EcoMining = (() => {
                 if (e.target === backdrop) backdrop.classList.remove('open');
             });
         });
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                document.querySelectorAll('.modal-backdrop.open').forEach((backdrop) => {
+                    backdrop.classList.remove('open');
+                });
+            }
+        });
     }
 
     /**
