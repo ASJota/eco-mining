@@ -143,7 +143,12 @@
 
         host.querySelectorAll('.btn-del-sns').forEach((btn) => {
             btn.addEventListener('click', async () => {
-                if (!confirm('Remover este sensor virtual?')) return;
+                const ok = await EcoMining.confirmar({
+                    titulo: 'Excluir sensor',
+                    mensagem: 'Deseja remover este sensor virtual permanentemente?',
+                    textoConfirmar: 'Excluir',
+                });
+                if (!ok) return;
                 try {
                     await EcoMining.apiFetch(`/api/sensores/${btn.dataset.id}`, { method: 'DELETE' });
                     EcoMining.toast('Sensor removido.');
