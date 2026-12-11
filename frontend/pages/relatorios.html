@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>EcoMining — Relatórios</title>
+    <title>EcoMining — Auditoria</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -18,13 +18,14 @@
             <header id="app-topbar" class="topbar"></header>
 
             <main class="page-content">
-                <!-- Filtros Compactos & Exportacao -->
+
                 <section class="card no-print">
                     <div class="card-header">
                         <h2 class="card-title">Filtros</h2>
                         <div style="display:flex;gap:8px;flex-wrap:wrap">
-                            <button id="btn-export-csv" type="button" class="btn btn-secondary btn-sm">Exportar CSV</button>
-                            <button id="btn-export-pdf" type="button" class="btn btn-primary btn-sm">Emitir PDF</button>
+                            <input id="input-import-excel" type="file" accept=".csv,.xls,.xlsx" style="display:none" />
+                            <button id="btn-import-excel" type="button" class="btn btn-secondary btn-sm">Importar Excel</button>
+                            <button id="btn-export-excel" type="button" class="btn btn-primary btn-sm">Exportar Excel</button>
                         </div>
                     </div>
                     <div class="card-body form-grid">
@@ -50,17 +51,12 @@
                     </div>
                 </section>
 
-                <!-- KPIs Resumo -->
-                <section id="rel-kpis" class="grid-kpis"></section>
-
-                <!-- Abas para evitar 3 tabelas gigantes empilhadas -->
                 <div class="tab-bar no-print">
                     <button type="button" class="tab-btn active" data-rel-tab="telemetria">Telemetria</button>
-                    <button type="button" class="tab-btn" data-rel-tab="auditoria">Auditoria RBAC</button>
+                    <button type="button" class="tab-btn" data-rel-tab="auditoria">Auditoria</button>
                     <button type="button" class="tab-btn" data-rel-tab="disparos">Disparos Externos</button>
                 </div>
 
-                <!-- Aba 1: Telemetria -->
                 <section id="sec-rel-telemetria" class="card">
                     <div class="table-wrap">
                         <table class="data-table">
@@ -78,7 +74,6 @@
                     </div>
                 </section>
 
-                <!-- Aba 2: Auditoria -->
                 <section id="sec-rel-auditoria" class="card" style="display:none">
                     <div class="card-header no-print">
                         <h3 class="card-title">Logs de Auditoria</h3>
@@ -110,7 +105,6 @@
                     </div>
                 </section>
 
-                <!-- Aba 3: Disparos Externos -->
                 <section id="sec-rel-disparos" class="card" style="display:none">
                     <div class="table-wrap">
                         <table class="data-table">
@@ -131,7 +125,8 @@
         </div>
     </div>
 
-    <script src="/assets/js/core.js?v=4.3"></script>
-    <script src="/assets/js/relatorios.js?v=4.4"></script>
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+    <script src="/assets/js/core.js?v=4.5"></script>
+    <script src="/assets/js/relatorios.js?v=4.5"></script>
 </body>
 </html>

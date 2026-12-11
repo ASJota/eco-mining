@@ -4,9 +4,6 @@ declare(strict_types=1);
 
 namespace EcoMining\Domain;
 
-/**
- * Entidade de Dominio: Talhao de Reflorestamento com Especies Nativas.
- */
 final class Talhao
 {
     public function __construct(

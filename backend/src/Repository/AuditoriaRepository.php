@@ -36,9 +36,6 @@ final class AuditoriaRepository
         ]);
     }
 
-    /**
-     * @return array<int, array<string, mixed>>
-     */
     public function listar(?string $modulo = null, ?string $perfil = null, int $limit = 120): array
     {
         $conds = [];

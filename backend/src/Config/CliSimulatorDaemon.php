@@ -2,11 +2,6 @@
 
 declare(strict_types=1);
 
-/**
- * Daemon CLI de Telemetria IoT Continua (executado pelo container ecomining_iot_daemon).
- * Gera leituras realistas atraves do SimuladorAmbiental OO e publica via POST /api/telemetria.
- */
-
 require_once __DIR__ . '/Autoloader.php';
 
 use EcoMining\Config\Autoloader;
@@ -40,7 +35,6 @@ $apiToken = Env::get('IOT_API_TOKEN', 'ecomining-iot-carajas-token');
 
 fwrite(STDOUT, sprintf("[EcoMining IoT Daemon] Iniciado (ciclo: %ds | destino: %s)\n", $intervalo, $apiUrl));
 
-// Aguarda inicializacao do banco e do servidor Apache
 sleep(4);
 
 while (true) {
@@ -87,7 +81,7 @@ while (true) {
 
             $resp = @file_get_contents($apiUrl, false, $context);
             if ($resp === false) {
-                // Fallback direto caso HTTP interno ainda esteja subindo
+
                 $simulador->executarCicloAutomatico();
                 fwrite(STDOUT, sprintf("[%s] Ciclo processado localmente (%d sensores)\n", date('H:i:s'), count($lote)));
             } else {

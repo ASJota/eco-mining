@@ -4,9 +4,9 @@ services:
     container_name: ecomining_db
     restart: unless-stopped
     environment:
-      POSTGRES_DB: ${DB_NAME:-ecomining}
-      POSTGRES_USER: ${DB_USER:-ecomining_user}
-      POSTGRES_PASSWORD: ${DB_PASS:-ecomining_secret}
+      POSTGRES_DB: ${DB_NAME}
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASS}
       TZ: America/Belem
     ports:
       - "${DB_EXPOSE_PORT:-5433}:5432"
@@ -14,9 +14,8 @@ services:
       - pgdata_ecomining:/var/lib/postgresql/data
       - ./database/init.sql:/docker-entrypoint-initdb.d/01_init.sql:ro
       - ./database/seed.sql:/docker-entrypoint-initdb.d/02_seed.sql:ro
-      - ./database/migration_v2.sql:/docker-entrypoint-initdb.d/03_migration_v2.sql:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-ecomining_user} -d ${DB_NAME:-ecomining}"]
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d ${DB_NAME}"]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -32,12 +31,12 @@ services:
         condition: service_healthy
     environment:
       APP_ENV: ${APP_ENV:-production}
-      DB_HOST: db
-      DB_PORT: 5432
-      DB_NAME: ${DB_NAME:-ecomining}
-      DB_USER: ${DB_USER:-ecomining_user}
-      DB_PASS: ${DB_PASS:-ecomining_secret}
-      IOT_API_TOKEN: ${IOT_API_TOKEN:-ecomining-iot-carajas-token}
+      DB_HOST: ${DB_HOST}
+      DB_PORT: ${DB_PORT}
+      DB_NAME: ${DB_NAME}
+      DB_USER: ${DB_USER}
+      DB_PASS: ${DB_PASS}
+      IOT_API_TOKEN: ${IOT_API_TOKEN}
     ports:
       - "${APP_PORT:-8081}:80"
     volumes:
@@ -57,13 +56,13 @@ services:
       db:
         condition: service_healthy
     environment:
-      DB_HOST: db
-      DB_PORT: 5432
-      DB_NAME: ${DB_NAME:-ecomining}
-      DB_USER: ${DB_USER:-ecomining_user}
-      DB_PASS: ${DB_PASS:-ecomining_secret}
+      DB_HOST: ${DB_HOST}
+      DB_PORT: ${DB_PORT}
+      DB_NAME: ${DB_NAME}
+      DB_USER: ${DB_USER}
+      DB_PASS: ${DB_PASS}
       IOT_API_URL: http://app/api/telemetria
-      IOT_API_TOKEN: ${IOT_API_TOKEN:-ecomining-iot-carajas-token}
+      IOT_API_TOKEN: ${IOT_API_TOKEN}
       SIM_INTERVAL_SECONDS: ${SIM_INTERVAL_SECONDS:-25}
     command: ["php", "/var/www/html/backend/src/Config/CliSimulatorDaemon.php"]
     volumes:
@@ -77,8 +76,8 @@ services:
       db:
         condition: service_healthy
     environment:
-      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_EMAIL:-admin@ecomining.com.br}
-      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_PASSWORD:-admin123}
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_EMAIL}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_PASSWORD}
       PGADMIN_CONFIG_SERVER_MODE: "False"
     ports:
       - "${PGADMIN_PORT:-5050}:80"

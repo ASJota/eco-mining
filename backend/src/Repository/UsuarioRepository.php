@@ -41,9 +41,6 @@ final class UsuarioRepository
         return $row ? Usuario::fromRow($row) : null;
     }
 
-    /**
-     * @return array<int, array<string, mixed>>
-     */
     public function listarTodos(bool $apenasAtivos = false): array
     {
         $sql = 'SELECT id, nome, email, senha_hash, perfil, ativo, ultimo_login, criado_em

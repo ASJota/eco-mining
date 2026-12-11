@@ -6,9 +6,6 @@ namespace EcoMining\Config;
 
 use InvalidArgumentException;
 
-/**
- * Utilitario HTTP para entrada JSON, respostas padronizadas REST e cabecalhos seguros.
- */
 final class HttpResponse
 {
     public static function json(mixed $payload, int $statusCode = 200): never

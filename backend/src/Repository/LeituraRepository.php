@@ -48,9 +48,6 @@ final class LeituraRepository
         return (int) $stmt->fetchColumn();
     }
 
-    /**
-     * @return array<int, array<string, mixed>>
-     */
     public function listarFiltrado(array $filtros = [], int $limit = 100): array
     {
         $conds = [];
@@ -98,11 +95,6 @@ final class LeituraRepository
         return array_map(static fn (array $r): array => Leitura::fromRow($r)->toArray(), $stmt->fetchAll());
     }
 
-    /**
-     * Retorna serie temporal ascendente para graficos Chart.js por tipo de sensor.
-     *
-     * @return array<int, array<string, mixed>>
-     */
     public function serieTemporalPorTipo(string $tipoSensor, int $limit = 25): array
     {
         $safeLimit = max(5, min(200, $limit));
@@ -127,11 +119,6 @@ final class LeituraRepository
         return array_map(static fn (array $r): array => Leitura::fromRow($r)->toArray(), $stmt->fetchAll());
     }
 
-    /**
-     * Busca ultimas leituras por tipo de sensor dentro de uma area para calculo do IQA.
-     *
-     * @return array<int, array<string, mixed>>
-     */
     public function ultimasLeiturasDaAreaPorTipo(int $areaId): array
     {
         $stmt = $this->pdo->prepare(
@@ -146,11 +133,6 @@ final class LeituraRepository
         return $stmt->fetchAll();
     }
 
-    /**
-     * Lista leituras em ordem cronologica dentro de uma janela temporal para o Modo Replay de Crise.
-     *
-     * @return array<int, array<string, mixed>>
-     */
     public function listarJanelaReplay(string $inicioIso, string $fimIso): array
     {
         $stmt = $this->pdo->prepare(

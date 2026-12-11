@@ -1,12 +1,6 @@
--- ============================================================================
--- EcoMining IoT — Carga Inicial (Seed) — Parauapebas / Serra dos Carajas (PA)
--- Senha padrao dos 3 perfis de demonstracao: 123456
--- ============================================================================
-
 SET client_encoding = 'UTF8';
 SET timezone = 'America/Belem';
 
--- 1. Usuarios RBAC (Tecnico, Gestor e Admin) - Senha: 123456
 INSERT INTO usuarios (id, nome, email, senha_hash, perfil, ativo) VALUES
     (1, 'Carlos Silva', 'tecnico@ecomining.com.br', '$2y$12$uMK1GMGfCHJB3YFVbsJ.Pe.kCO85R25pw2.8lvXaC/5ygBC2Uf8iK', 'tecnico', TRUE),
     (2, 'Marina Andrade', 'gestor@ecomining.com.br', '$2y$12$uMK1GMGfCHJB3YFVbsJ.Pe.kCO85R25pw2.8lvXaC/5ygBC2Uf8iK', 'gestor', TRUE),
@@ -15,7 +9,6 @@ INSERT INTO usuarios (id, nome, email, senha_hash, perfil, ativo) VALUES
 
 SELECT setval('usuarios_id_seq', (SELECT MAX(id) FROM usuarios));
 
--- 2. Areas Monitoradas em Parauapebas / Carajas (PA)
 INSERT INTO areas_monitoradas (id, nome, tipo, area_total_ha, latitude, longitude, geojson, status, iqa_atual, iqa_categoria) VALUES
     (
         1,
@@ -92,7 +85,6 @@ INSERT INTO areas_monitoradas (id, nome, tipo, area_total_ha, latitude, longitud
 
 SELECT setval('areas_monitoradas_id_seq', (SELECT MAX(id) FROM areas_monitoradas));
 
--- 3. Limites Configuraveis e SLAs
 INSERT INTO limites_config (id, tipo_sensor, indicador, unidade, valor_ideal, limite_atencao, limite_alerta, sla_atencao_horas, sla_alerta_horas) VALUES
     (1, 'turbidez', 'Turbidez Hídrica (Água)', 'NTU', 15.00, 40.00, 100.00, 18, 4),
     (2, 'qualidade_ar', 'Material Particulado / Poeira (PM10)', 'µg/m³', 35.00, 80.00, 150.00, 16, 4),
@@ -101,7 +93,6 @@ INSERT INTO limites_config (id, tipo_sensor, indicador, unidade, valor_ideal, li
 
 SELECT setval('limites_config_id_seq', (SELECT MAX(id) FROM limites_config));
 
--- 4. Parque de Sensores Virtuais IoT
 INSERT INTO sensores (id, codigo, nome, area_id, tipo_sensor, latitude, longitude, bateria_pct, status_operacional, intervalo_segundos, ultima_leitura_em, ultimo_valor, ultima_classificacao, firmware, ativo) VALUES
     (1, 'SNS-HID-101', 'Sonda Multiparamétrica Rio Parauapebas #01', 5, 'turbidez', -6.0675000, -49.8895000, 91.50, 'Online', 30, NOW() - INTERVAL '2 minutes', 118.40, 'Alerta', 'v2.4.1-carajas', TRUE),
     (2, 'SNS-HID-102', 'Sonda Hidrológica Igarapé Gelado Norte', 1, 'turbidez', -6.0442000, -49.9238000, 96.20, 'Online', 30, NOW() - INTERVAL '1 minute', 18.60, 'Normal', 'v2.4.1-carajas', TRUE),
@@ -116,9 +107,8 @@ INSERT INTO sensores (id, codigo, nome, area_id, tipo_sensor, latitude, longitud
 
 SELECT setval('sensores_id_seq', (SELECT MAX(id) FROM sensores));
 
--- 5. Historico Inicial de Telemetria (Series Temporais Realistas)
 INSERT INTO leituras_telemetria (sensor_id, area_id, tipo_sensor, valor, unidade, bateria_pct, latitude, longitude, classificacao, distancia_borda_m, origem, metadados, lido_em) VALUES
-    -- Turbidez (SNS-HID-101 & 102)
+
     (1, 5, 'turbidez', 28.40, 'NTU', 93.0, -6.0675000, -49.8895000, 'Normal', 1920.50, 'seed', '{"clima":"Estavel"}'::jsonb, NOW() - INTERVAL '6 hours'),
     (1, 5, 'turbidez', 46.80, 'NTU', 92.6, -6.0675000, -49.8895000, 'Atencao', 1920.50, 'seed', '{"clima":"Chuva moderada"}'::jsonb, NOW() - INTERVAL '4 hours'),
     (1, 5, 'turbidez', 82.10, 'NTU', 92.1, -6.0675000, -49.8895000, 'Atencao', 1920.50, 'seed', '{"clima":"Chuva intensa"}'::jsonb, NOW() - INTERVAL '2 hours'),
@@ -126,7 +116,6 @@ INSERT INTO leituras_telemetria (sensor_id, area_id, tipo_sensor, valor, unidade
     (2, 1, 'turbidez', 16.20, 'NTU', 96.5, -6.0442000, -49.9238000, 'Normal', 6090.00, 'seed', '{"clima":"Estavel"}'::jsonb, NOW() - INTERVAL '3 hours'),
     (2, 1, 'turbidez', 18.60, 'NTU', 96.2, -6.0442000, -49.9238000, 'Normal', 6090.00, 'seed', '{"clima":"Estavel"}'::jsonb, NOW() - INTERVAL '1 minute'),
 
-    -- Qualidade do Ar / Poeira (SNS-AIR-201 & 202)
     (3, 4, 'qualidade_ar', 68.50, 'µg/m³', 85.4, -6.0538000, -49.8841000, 'Normal', 1715.20, 'seed', '{"vento_kmh":12}'::jsonb, NOW() - INTERVAL '5 hours'),
     (3, 4, 'qualidade_ar', 96.40, 'µg/m³', 84.9, -6.0538000, -49.8841000, 'Atencao', 1715.20, 'seed', '{"vento_kmh":19}'::jsonb, NOW() - INTERVAL '3 hours'),
     (3, 4, 'qualidade_ar', 134.00, 'µg/m³', 84.4, -6.0538000, -49.8841000, 'Atencao', 1715.20, 'seed', '{"vento_kmh":24}'::jsonb, NOW() - INTERVAL '1 hour'),
@@ -134,21 +123,18 @@ INSERT INTO leituras_telemetria (sensor_id, area_id, tipo_sensor, valor, unidade
     (4, 6, 'qualidade_ar', 52.10, 'µg/m³', 93.8, -6.0635000, -49.8742000, 'Normal', 185.00, 'seed', '{"vento_kmh":10}'::jsonb, NOW() - INTERVAL '2 hours'),
     (4, 6, 'qualidade_ar', 58.20, 'µg/m³', 93.4, -6.0635000, -49.8742000, 'Normal', 185.00, 'seed', '{"vento_kmh":11}'::jsonb, NOW() - INTERVAL '2 minutes'),
 
-    -- Ruido (SNS-NOI-301 & 302)
     (5, 4, 'ruido', 64.20, 'dB', 79.8, -6.0559000, -49.8868000, 'Normal', 1820.00, 'seed', '{"turno":"Manha"}'::jsonb, NOW() - INTERVAL '5 hours'),
     (5, 4, 'ruido', 74.80, 'dB', 79.3, -6.0559000, -49.8868000, 'Atencao', 1820.00, 'seed', '{"turno":"Tarde"}'::jsonb, NOW() - INTERVAL '2 hours'),
     (5, 4, 'ruido', 78.50, 'dB', 78.9, -6.0559000, -49.8868000, 'Atencao', 1820.00, 'seed', '{"turno":"Operacao britador"}'::jsonb, NOW() - INTERVAL '1 minute'),
     (6, 6, 'ruido', 54.00, 'dB', 89.4, -6.0652000, -49.8758000, 'Normal', 380.00, 'seed', '{"turno":"Tarde"}'::jsonb, NOW() - INTERVAL '2 hours'),
     (6, 6, 'ruido', 56.40, 'dB', 89.1, -6.0652000, -49.8758000, 'Normal', 380.00, 'seed', '{"turno":"Tarde"}'::jsonb, NOW() - INTERVAL '2 minutes'),
 
-    -- Temperatura / Focos Termicos (SNS-THM-401, 402, 403)
     (7, 1, 'temperatura_foco', 34.20, '°C', 89.6, -6.0488000, -49.9142000, 'Normal', 4910.40, 'seed', '{"umidade_pct":62}'::jsonb, NOW() - INTERVAL '4 hours'),
     (7, 1, 'temperatura_foco', 49.50, '°C', 89.1, -6.0488000, -49.9142000, 'Atencao', 4910.40, 'seed', '{"umidade_pct":38}'::jsonb, NOW() - INTERVAL '90 minutes'),
     (7, 1, 'temperatura_foco', 66.50, '°C', 88.7, -6.0488000, -49.9142000, 'Alerta', 4910.40, 'seed', '{"umidade_pct":27,"anomalia":"Foco termico borda leste APA"}'::jsonb, NOW() - INTERVAL '1 minute'),
     (8, 2, 'temperatura_foco', 33.40, '°C', 95.0, -6.0578000, -49.9022000, 'Normal', 3355.00, 'seed', '{"umidade_pct":65}'::jsonb, NOW() - INTERVAL '2 minutes'),
     (9, 3, 'temperatura_foco', 47.80, '°C', 90.3, -6.0706000, -49.9125000, 'Atencao', 4485.00, 'seed', '{"umidade_pct":41}'::jsonb, NOW() - INTERVAL '2 minutes');
 
--- 6. Alertas Ativos Iniciais
 INSERT INTO alertas (id, leitura_id, sensor_id, area_id, nivel, titulo, mensagem, valor_detectado, limite_referencia, unidade, distancia_borda_m, status, gerado_em) VALUES
     (
         1,
@@ -213,7 +199,6 @@ INSERT INTO alertas (id, leitura_id, sensor_id, area_id, nivel, titulo, mensagem
 
 SELECT setval('alertas_id_seq', (SELECT MAX(id) FROM alertas));
 
--- 7. Acoes Corretivas Automaticas com SLA
 INSERT INTO acoes_corretivas (id, alerta_id, area_id, responsavel_id, responsavel_nome, titulo, descricao, prioridade, status, prazo_sla, validado_gestor, criado_em, atualizado_em) VALUES
     (
         1,
@@ -278,7 +263,6 @@ INSERT INTO acoes_corretivas (id, alerta_id, area_id, responsavel_id, responsave
 
 SELECT setval('acoes_corretivas_id_seq', (SELECT MAX(id) FROM acoes_corretivas));
 
--- 8. Timeline Imutavel dos Incidentes
 INSERT INTO acao_timeline (acao_id, usuario_id, autor_nome, autor_perfil, tipo_evento, status_anterior, status_novo, comentario, registrado_em) VALUES
     (1, NULL, 'Motor IoT EcoMining', 'sistema', 'ABERTURA_AUTOMATICA', NULL, 'Pendente', 'Ação corretiva aberta automaticamente após leitura de 118.40 NTU no sensor SNS-HID-101 (SLA: 4h).', NOW() - INTERVAL '35 minutes'),
     (1, 2, 'Marina Andrade', 'gestor', 'DELEGACAO_GESTOR', 'Pendente', 'Pendente', 'Prioridade confirmada como Crítica. Delegado ao técnico Carlos Silva para inspeção imediata na drenagem.', NOW() - INTERVAL '28 minutes'),
@@ -287,7 +271,6 @@ INSERT INTO acao_timeline (acao_id, usuario_id, autor_nome, autor_perfil, tipo_e
     (3, NULL, 'Motor IoT EcoMining', 'sistema', 'ABERTURA_AUTOMATICA', NULL, 'Pendente', 'Alerta térmico de 66.50 °C detectado próximo à Reserva Igarapé Gelado. SLA emergencial de 2h acionado.', NOW() - INTERVAL '12 minutes'),
     (4, NULL, 'Watchdog IoT', 'sistema', 'ABERTURA_AUTOMATICA', NULL, 'Pendente', 'Sensor SNS-HID-103 marcado como Offline pelo Watchdog (sem telemetria há 48 min, bateria 4%).', NOW() - INTERVAL '25 minutes');
 
--- 9. Talhoes de Reflorestamento com Especies Nativas Amazonicas
 INSERT INTO talhoes_reflorestamento (id, area_id, nome_talhao, area_plantada_ha, especies_nativas, qtd_mudas, taxa_sobrevivencia_pct, data_plantio, status_manejo, geojson) VALUES
     (
         1,
@@ -328,14 +311,67 @@ INSERT INTO talhoes_reflorestamento (id, area_id, nome_talhao, area_plantada_ha,
 
 SELECT setval('talhoes_reflorestamento_id_seq', (SELECT MAX(id) FROM talhoes_reflorestamento));
 
--- 10. Vistorias Tecnicas de Reflorestamento
 INSERT INTO vistorias_reflorestamento (talhao_id, usuario_id, tecnico_nome, taxa_sobrevivencia_pct, altura_media_cm, observacoes, data_vistoria) VALUES
     (1, 1, 'Carlos Silva', 94.20, 148.50, 'Excelente fechamento de dossel inicial do Paricá; mudas de Castanheira sem ataque de formigas cortadeiras.', NOW() - INTERVAL '5 days'),
     (2, 4, 'Juliana Paraense', 91.50, 92.00, 'Realizado coroamento e adubação orgânica de cobertura em 120 berços da borda leste.', NOW() - INTERVAL '2 days'),
     (3, 1, 'Carlos Silva', 89.80, 68.40, 'Hidrossemeadura estabilizando talude da pilha PE-02; recomendado replantio pontual de 85 mudas de Andiroba.', NOW() - INTERVAL '1 day');
 
--- 11. Logs Iniciais de Auditoria
 INSERT INTO auditoria_logs (usuario_id, usuario_nome, usuario_perfil, modulo, acao, detalhes, ip_origem, criado_em) VALUES
     (3, 'Rafael Monteiro', 'admin', 'SISTEMA', 'INICIALIZACAO_PARQUE_IOT', '{"sensores_ativos":10,"regiao":"Parauapebas/Carajás"}'::jsonb, '127.0.0.1', NOW() - INTERVAL '2 hours'),
     (2, 'Marina Andrade', 'gestor', 'LIMITES', 'CALIBRACAO_SLA_AMBIENTAL', '{"turbidez_alerta":100,"sla_foco_termico_h":2}'::jsonb, '172.18.0.1', NOW() - INTERVAL '1 hour'),
     (1, 'Carlos Silva', 'tecnico', 'ACOES_CORRETIVAS', 'ACEITE_INCIDENTE', '{"acao_id":1,"status_novo":"Em curso"}'::jsonb, '172.18.0.1', NOW() - INTERVAL '15 minutes');
+
+INSERT INTO acao_checklist_itens (acao_id, codigo_item, descricao, obrigatorio, concluido, concluido_por, concluido_em) VALUES
+    (1, 'TURB_01', 'Inspeção física da bacia de contenção e barreiras de silte', TRUE, TRUE, 'Carlos Silva', NOW() - INTERVAL '14 minutes'),
+    (1, 'TURB_02', 'Reforço de manta geotêxtil no canal de drenagem pluvial', TRUE, FALSE, NULL, NULL),
+    (1, 'TURB_03', 'Coleta de contraprova de água a jusante (< 40 NTU)', TRUE, FALSE, NULL, NULL),
+    (2, 'AR_01', 'Aspersão / umectação intensiva de via operacional acionada', TRUE, FALSE, NULL, NULL),
+    (2, 'AR_02', 'Inspeção visual dos aspersores de britagem realizada', TRUE, FALSE, NULL, NULL),
+    (2, 'AR_03', 'Redução temporária de velocidade de caminhões fora-de-estrada', TRUE, FALSE, NULL, NULL),
+    (3, 'FOCO_01', 'Brigada florestal mobilizada e posicionada no local', TRUE, FALSE, NULL, NULL),
+    (3, 'FOCO_02', 'Aceiro preventivo aberto e perímetro térmico contido', TRUE, FALSE, NULL, NULL),
+    (3, 'FOCO_03', 'Rescaldo e aferição termográfica abaixo de 40 °C confirmados', TRUE, FALSE, NULL, NULL),
+    (4, 'WDG_01', 'Inspeção do painel solar e tensão do banco LiFePO4', TRUE, FALSE, NULL, NULL),
+    (4, 'WDG_02', 'Teste de conectividade rádio LoRaWAN e reenvio de heartbeat', TRUE, FALSE, NULL, NULL)
+ON CONFLICT (acao_id, codigo_item) DO NOTHING;
+
+INSERT INTO notificacoes_log (alerta_id, acao_id, usuario_destino_id, perfil_destino, tipo_registro, canal, destinatario, titulo, payload_resumo, status_envio, lida, criado_em) VALUES
+    (1, 1, 1, 'tecnico', 'interna', 'SINO_WEB', 'Carlos Silva (Técnico)', 'Alerta Crítico: Turbidez 118.40 NTU', 'Ação #1 atribuída na Estação Hídrica Rio Parauapebas (SLA: 4h).', 'Entregue', FALSE, NOW() - INTERVAL '35 minutes'),
+    (1, 1, NULL, 'gestor', 'externa', 'EMAIL', 'gestor@ecomining.com.br', '[EcoMining Crítico] Turbidez Rio Parauapebas', '{"sensor":"SNS-HID-101","valor":118.4,"unidade":"NTU","sla_h":4}', 'Simulado/Enviado', TRUE, NOW() - INTERVAL '35 minutes'),
+    (1, 1, NULL, 'tecnico', 'externa', 'WHATSAPP', '+55-94-99100-2040 (Plantão Hídrico)', 'Disparo WhatsApp Plantão', 'ALERTA: SNS-HID-101 atingiu 118.4 NTU no Rio Parauapebas. Verificar bacia sul.', 'Simulado/Enviado', TRUE, NOW() - INTERVAL '35 minutes'),
+    (2, 2, 4, 'tecnico', 'interna', 'SINO_WEB', 'Juliana Paraense (Técnico)', 'Alerta Crítico: PM10 162.80 µg/m³', 'Ação #2 aberta automaticamente na Frente de Lavra N5 (SLA: 4h).', 'Entregue', FALSE, NOW() - INTERVAL '18 minutes'),
+    (2, 2, NULL, 'gestor', 'externa', 'WEBHOOK', 'https://hooks.ecomining.local/brigada-ar', 'Webhook Automação Aspersores N5', '{"evento":"ALERTA_PM10","sensor":"SNS-AIR-201","valor":162.8,"acao_id":2}', 'Simulado/Enviado', TRUE, NOW() - INTERVAL '18 minutes'),
+    (3, 3, 1, 'tecnico', 'interna', 'SINO_WEB', 'Equipe de Campo & Gestão', 'Foco Térmico 66.50 °C — Reserva APA', 'Câmera SNS-THM-401 detectou calor a 4.910 m da borda urbana. SLA emergencial 2h.', 'Entregue', FALSE, NOW() - INTERVAL '12 minutes'),
+    (3, 3, NULL, 'gestor', 'externa', 'WHATSAPP', '+55-94-99199-0193 (Brigada Florestal Carajás)', 'Acionamento Brigada Queimada', 'EMERGÊNCIA TÉRMICA: 66.5°C em (-6.0488, -49.9142) - Borda Reserva Igarapé Gelado.', 'Simulado/Enviado', TRUE, NOW() - INTERVAL '12 minutes'),
+    (3, 3, NULL, 'admin', 'externa', 'WEBHOOK', 'https://hooks.defesacivil.pa.gov.br/simulado', 'Webhook Defesa Civil / Brigada', '{"alerta_id":3,"temp_c":66.5,"dist_borda_urbana_m":4910.4}', 'Simulado/Enviado', TRUE, NOW() - INTERVAL '12 minutes');
+
+INSERT INTO leituras_telemetria (sensor_id, area_id, tipo_sensor, valor, unidade, bateria_pct, latitude, longitude, classificacao, distancia_borda_m, origem, metadados, lido_em) VALUES
+    (7, 1, 'temperatura_foco', 31.50, '°C', 94.0, -6.0510000, -49.9185000, 'Normal', 5380.00, 'seed', '{"replay":"t-22h"}'::jsonb, NOW() - INTERVAL '22 hours'),
+    (7, 1, 'temperatura_foco', 35.80, '°C', 93.2, -6.0504000, -49.9170000, 'Normal', 5210.00, 'seed', '{"replay":"t-18h"}'::jsonb, NOW() - INTERVAL '18 hours'),
+    (7, 1, 'temperatura_foco', 46.90, '°C', 92.0, -6.0498000, -49.9158000, 'Atencao', 5080.00, 'seed', '{"replay":"t-14h"}'::jsonb, NOW() - INTERVAL '14 hours'),
+    (7, 1, 'temperatura_foco', 54.20, '°C', 90.8, -6.0493000, -49.9150000, 'Atencao', 4995.00, 'seed', '{"replay":"t-10h"}'::jsonb, NOW() - INTERVAL '10 hours'),
+    (1, 5, 'turbidez', 22.10, 'NTU', 95.0, -6.0675000, -49.8895000, 'Normal', 1920.50, 'seed', '{"replay":"t-20h"}'::jsonb, NOW() - INTERVAL '20 hours'),
+    (1, 5, 'turbidez', 34.50, 'NTU', 94.1, -6.0675000, -49.8895000, 'Normal', 1920.50, 'seed', '{"replay":"t-12h"}'::jsonb, NOW() - INTERVAL '12 hours'),
+    (3, 4, 'qualidade_ar', 54.00, 'µg/m³', 88.0, -6.0538000, -49.8841000, 'Normal', 1715.20, 'seed', '{"replay":"t-16h"}'::jsonb, NOW() - INTERVAL '16 hours'),
+    (3, 4, 'qualidade_ar', 84.50, 'µg/m³', 86.5, -6.0538000, -49.8841000, 'Atencao', 1715.20, 'seed', '{"replay":"t-8h"}'::jsonb, NOW() - INTERVAL '8 hours');
+
+INSERT INTO alertas (leitura_id, sensor_id, area_id, nivel, titulo, mensagem, valor_detectado, limite_referencia, unidade, distancia_borda_m, status, gerado_em, resolvido_em)
+VALUES (15, 5, 4, 'Atencao', 'Ruído Acima de 70 dB — Britador N5', 'Pressão sonora atingiu 78.50 dB durante turno vespertino.', 78.50, 70.00, 'dB', 1820.00, 'Resolvido', NOW() - INTERVAL '5 hours', NOW() - INTERVAL '3 hours 15 minutes');
+
+INSERT INTO acoes_corretivas (alerta_id, area_id, responsavel_id, responsavel_nome, titulo, descricao, prioridade, status, prazo_sla, validado_gestor, validado_por, criado_em, atualizado_em, concluido_em)
+VALUES (
+    (SELECT MAX(id) FROM alertas),
+    4,
+    1,
+    'Carlos Silva',
+    'Ajuste de Amortecedores Acústicos — Britador Primário N5',
+    'Lubrificação e vedação acústica lateral do britador concluídas dentro do SLA.',
+    'Media',
+    'Concluida',
+    NOW() + INTERVAL '19 hours',
+    TRUE,
+    'Marina Andrade',
+    NOW() - INTERVAL '5 hours',
+    NOW() - INTERVAL '3 hours 15 minutes',
+    NOW() - INTERVAL '3 hours 15 minutes'
+);

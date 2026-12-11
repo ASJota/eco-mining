@@ -6,9 +6,6 @@ namespace EcoMining\Domain;
 
 use DateTimeImmutable;
 
-/**
- * Entidade de Dominio: Sensor Virtual IoT em Campo.
- */
 final class Sensor
 {
     public const TIPOS_VALIDOS = ['turbidez', 'qualidade_ar', 'ruido', 'temperatura_foco'];

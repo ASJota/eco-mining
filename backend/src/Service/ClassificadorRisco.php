@@ -8,10 +8,6 @@ use EcoMining\Repository\AreaRepository;
 use EcoMining\Repository\LeituraRepository;
 use EcoMining\Repository\LimiteRepository;
 
-/**
- * Servico de Classificacao Automatica de Risco Ambiental, Calculo de IQA (0..100)
- * e Simulacao Historica de Limites.
- */
 final class ClassificadorRisco
 {
     public function __construct(
@@ -66,10 +62,6 @@ final class ClassificadorRisco
         ];
     }
 
-    /**
-     * Recalcula e persiste o Indice de Qualidade Ambiental (IQA: 0 a 100) de uma area
-     * ponderando os ultimos sinais de telemetria dos sensores instalados nela.
-     */
     public function recalcularIqaArea(int $areaId): array
     {
         $leituras = $this->leituraRepo->ultimasLeiturasDaAreaPorTipo($areaId);
@@ -119,13 +111,6 @@ final class ClassificadorRisco
         ];
     }
 
-    /**
-     * Curva continua de qualidade ambiental por indicador:
-     * - Valor <= Ideal -> 100 pts
-     * - Ideal .. Limite Atencao -> 100 ate 72 pts
-     * - Limite Atencao .. Limite Alerta -> 72 ate 42 pts
-     * - Acima de Limite Alerta -> decai de 42 ate 10 pts
-     */
     private function calcularSubIndiceIqa(float $valor, float $ideal, float $atencao, float $alerta): float
     {
         if ($valor <= $ideal) {
@@ -165,9 +150,6 @@ final class ClassificadorRisco
         return 'Crítico';
     }
 
-    /**
-     * Simula o impacto de novos limites (atencao e alerta) sobre o historico recente sem alterar dados gravados.
-     */
     public function simularImpactoHistorico(string $tipoSensor, float $novoAtencao, float $novoAlerta): array
     {
         $cfg = $this->limiteRepo->buscarPorTipoSensor($tipoSensor);

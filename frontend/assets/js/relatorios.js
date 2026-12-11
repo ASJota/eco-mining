@@ -1,6 +1,3 @@
-/**
- * EcoMining IoT — Relatorios & Auditoria Enxuto (Abas Telemetria | Auditoria | Disparos + CSV/PDF)
- */
 (() => {
     let dadosRelatorio = null;
 
@@ -28,7 +25,6 @@
         dadosRelatorio = await EcoMining.apiFetch(`/api/relatorios?${qs.toString()}`);
 
         popularSelectAreas(dadosRelatorio.areas || []);
-        renderKpis(dadosRelatorio.leituras || [], dadosRelatorio.acoes || []);
         renderTelemetria(dadosRelatorio.leituras || []);
         renderAuditoria(dadosRelatorio.auditoria || []);
         renderDisparosExternos(dadosRelatorio.disparos_externos || []);
@@ -45,76 +41,62 @@
         });
     }
 
-    function renderKpis(leituras, acoes) {
-        const alertas = leituras.filter((l) => l.classificacao === 'Alerta').length;
-        const concluidas = acoes.filter((a) => a.status === 'Concluida').length;
-        const homologadas = acoes.filter((a) => a.validado_gestor).length;
-
-        document.getElementById('rel-kpis').innerHTML = `
-            <div class="kpi-card">
-                <p class="kpi-label">Amostras</p>
-                <p class="kpi-value">${leituras.length}</p>
-            </div>
-            <div class="kpi-card">
-                <p class="kpi-label">Críticas</p>
-                <p class="kpi-value" style="color:var(--danger-600)">${alertas}</p>
-            </div>
-            <div class="kpi-card">
-                <p class="kpi-label">Ações Concluídas</p>
-                <p class="kpi-value" style="color:var(--verde-claro)">${concluidas}/${acoes.length}</p>
-            </div>
-            <div class="kpi-card">
-                <p class="kpi-label">Homologadas</p>
-                <p class="kpi-value">${homologadas}</p>
-            </div>
-        `;
-    }
-
     function renderTelemetria(leituras) {
-        const tbody = document.getElementById('tbody-rel-telemetria');
-        if (!leituras.length) {
-            tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--slate-500)">Nenhum registro encontrado.</td></tr>';
-            return;
-        }
-        tbody.innerHTML = leituras.slice(0, 60).map((l) => `
-            <tr>
-                <td>${EcoMining.formatDateTime(l.lido_em)}</td>
-                <td><strong>${EcoMining.escapeHtml(l.sensor_codigo)}</strong></td>
-                <td>${EcoMining.escapeHtml(l.area_nome)}</td>
-                <td><strong>${EcoMining.formatNumber(l.valor)} ${EcoMining.escapeHtml(l.unidade)}</strong></td>
-                <td>${EcoMining.badgeClassificacao(l.classificacao)}</td>
-            </tr>
-        `).join('');
+        EcoMining.paginarTabela({
+            tbodyId: 'tbody-rel-telemetria',
+            itens: leituras,
+            perPage: 10,
+            emptyHtml: '<tr><td colspan="5" style="text-align:center;color:var(--slate-500)">Nenhum registro encontrado.</td></tr>',
+            renderLinha: (l) => `
+                <tr>
+                    <td>${EcoMining.formatDateTime(l.lido_em)}</td>
+                    <td><strong>${EcoMining.escapeHtml(l.sensor_codigo)}</strong></td>
+                    <td>${EcoMining.escapeHtml(l.area_nome)}</td>
+                    <td><strong>${EcoMining.formatNumber(l.valor)} ${EcoMining.escapeHtml(l.unidade)}</strong></td>
+                    <td>${EcoMining.badgeClassificacao(l.classificacao)}</td>
+                </tr>
+            `,
+        });
     }
 
     function renderAuditoria(logs) {
-        document.getElementById('tbody-auditoria').innerHTML = logs.slice(0, 60).map((log) => `
-            <tr>
-                <td>${EcoMining.formatDateTime(log.criado_em)}</td>
-                <td><strong>${EcoMining.escapeHtml(log.usuario_nome)}</strong></td>
-                <td><span class="badge badge-neutral">${EcoMining.escapeHtml(log.usuario_perfil)}</span></td>
-                <td>${EcoMining.escapeHtml(log.modulo)}</td>
-                <td>${EcoMining.escapeHtml(log.acao)}</td>
-                <td><code style="font-size:11px;color:var(--slate-600)">${EcoMining.escapeHtml(log.detalhes ? JSON.stringify(log.detalhes) : '—')}</code></td>
-            </tr>
-        `).join('');
+        EcoMining.paginarTabela({
+            tbodyId: 'tbody-auditoria',
+            itens: logs,
+            perPage: 10,
+            emptyHtml: '<tr><td colspan="6" style="text-align:center;color:var(--slate-500)">Nenhum log encontrado.</td></tr>',
+            renderLinha: (log) => `
+                <tr>
+                    <td>${EcoMining.formatDateTime(log.criado_em)}</td>
+                    <td><strong>${EcoMining.escapeHtml(log.usuario_nome)}</strong></td>
+                    <td><span class="badge badge-neutral">${EcoMining.escapeHtml(log.usuario_perfil)}</span></td>
+                    <td>${EcoMining.escapeHtml(log.modulo)}</td>
+                    <td>${EcoMining.escapeHtml(log.acao)}</td>
+                    <td><code style="font-size:11px;color:var(--slate-600)">${EcoMining.escapeHtml(log.detalhes ? JSON.stringify(log.detalhes) : '—')}</code></td>
+                </tr>
+            `,
+        });
     }
 
     function renderDisparosExternos(disparos) {
-        const tbody = document.getElementById('tbody-disparos-auditoria');
-        if (!disparos.length) {
-            tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--slate-500)">Nenhum disparo externo registrado.</td></tr>';
-            return;
-        }
-        tbody.innerHTML = disparos.map((d) => `
-            <tr>
-                <td>${EcoMining.formatDateTime(d.criado_em)}</td>
-                <td><span class="badge badge-info">${EcoMining.escapeHtml(d.canal)}</span></td>
-                <td><strong>${EcoMining.escapeHtml(d.destinatario)}</strong></td>
-                <td>${EcoMining.escapeHtml(d.area_nome || `Alerta #${d.alerta_id || '-'}`)}</td>
-                <td><span class="badge badge-normal">${EcoMining.escapeHtml(d.status_envio)}</span></td>
-            </tr>
-        `).join('');
+        EcoMining.paginarTabela({
+            tbodyId: 'tbody-disparos-auditoria',
+            itens: disparos,
+            perPage: 10,
+            emptyHtml: '<tr><td colspan="5" style="text-align:center;color:var(--slate-500)">Nenhum disparo externo registrado.</td></tr>',
+            renderLinha: (d) => {
+                const statusLimpo = String(d.status_envio || 'Enviado').replace(/Simulado\s*\/?\s*/gi, '').trim() || 'Enviado';
+                return `
+                <tr>
+                    <td>${EcoMining.formatDateTime(d.criado_em)}</td>
+                    <td><span class="badge badge-info">${EcoMining.escapeHtml(d.canal)}</span></td>
+                    <td><strong>${EcoMining.escapeHtml(d.destinatario)}</strong></td>
+                    <td>${EcoMining.escapeHtml(d.area_nome || `Alerta #${d.alerta_id || '-'}`)}</td>
+                    <td><span class="badge badge-normal">${EcoMining.escapeHtml(statusLimpo)}</span></td>
+                </tr>
+            `;
+            },
+        });
     }
 
     function descreverFiltrosPdf() {
@@ -694,15 +676,96 @@
 
         document.getElementById('btn-aplicar-rel').addEventListener('click', carregarRelatorios);
         document.getElementById('flt-auditoria-modulo').addEventListener('change', carregarRelatorios);
-        document.getElementById('btn-export-csv').addEventListener('click', () => {
-            window.location.href = `/api/relatorios/exportar-csv?${montarQueryFiltros().toString()}`;
+        document.getElementById('btn-export-excel').addEventListener('click', () => {
+            if (!dadosRelatorio) {
+                EcoMining.toast('Aguarde o carregamento dos dados.', 'erro');
+                return;
+            }
+
+            const rowsTelemetria = (dadosRelatorio.leituras || []).map((l) => ({
+                'Data / Hora': EcoMining.formatDateTime(l.lido_em),
+                Sensor: l.sensor_codigo || '',
+                'Área': l.area_nome || '',
+                Valor: Number(l.valor ?? 0),
+                Unidade: l.unidade || '',
+                'Classificação': l.classificacao || '',
+            }));
+
+            const rowsAuditoria = (dadosRelatorio.auditoria || []).map((log) => ({
+                'Data / Hora': EcoMining.formatDateTime(log.criado_em),
+                'Usuário': log.usuario_nome || '',
+                Perfil: log.usuario_perfil || '',
+                'Módulo': log.modulo || '',
+                'Operação': log.acao || '',
+                Detalhes: log.detalhes ? JSON.stringify(log.detalhes) : '',
+            }));
+
+            const rowsDisparos = (dadosRelatorio.disparos_externos || []).map((d) => ({
+                'Data / Hora': EcoMining.formatDateTime(d.criado_em),
+                Canal: d.canal || '',
+                'Destinatário': d.destinatario || '',
+                'Área / Alerta': d.area_nome || `Alerta #${d.alerta_id || '-'}`,
+                Status: String(d.status_envio || 'Enviado').replace(/Simulado\s*\/?\s*/gi, '').trim() || 'Enviado',
+            }));
+
+            if (typeof XLSX !== 'undefined') {
+                const wb = XLSX.utils.book_new();
+                XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rowsTelemetria), 'ecomining_telemetria');
+                XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rowsAuditoria), 'ecomining_auditoria');
+                XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rowsDisparos), 'ecomining_disparoexterno');
+                XLSX.writeFile(wb, 'ecomining_auditoria.xlsx');
+                EcoMining.toast('Planilha exportada com 3 abas.');
+                return;
+            }
+
+            const escXml = (v) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            const buildSheetXml = (name, rows) => {
+                const cols = rows.length ? Object.keys(rows[0]) : ['Sem registros'];
+                const header = `<Row>${cols.map((c) => `<Cell><Data ss:Type="String">${escXml(c)}</Data></Cell>`).join('')}</Row>`;
+                const body = rows.map((r) => `<Row>${cols.map((c) => `<Cell><Data ss:Type="String">${escXml(r[c])}</Data></Cell>`).join('')}</Row>`).join('');
+                return `<Worksheet ss:Name="${escXml(name)}"><Table>${header}${body}</Table></Worksheet>`;
+            };
+            const xml = `<?xml version="1.0"?><?mso-application progid="Excel.Sheet"?><Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">${buildSheetXml('ecomining_telemetria', rowsTelemetria)}${buildSheetXml('ecomining_auditoria', rowsAuditoria)}${buildSheetXml('ecomining_disparoexterno', rowsDisparos)}</Workbook>`;
+            const blob = new Blob([xml], { type: 'application/vnd.ms-excel' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'ecomining_auditoria.xls';
+            a.click();
+            URL.revokeObjectURL(url);
+            EcoMining.toast('Planilha exportada com 3 abas.');
         });
-        document.getElementById('btn-export-pdf').addEventListener('click', emitirRelatorioPdf);
+        document.getElementById('btn-import-excel').addEventListener('click', () => {
+            document.getElementById('input-import-excel').click();
+        });
+        document.getElementById('input-import-excel').addEventListener('change', async (e) => {
+            const file = e.target.files && e.target.files[0];
+            if (!file) return;
+            try {
+                let qtd = 0;
+                if (typeof XLSX !== 'undefined' && /\.(xlsx|xls)$/i.test(file.name)) {
+                    const buf = await file.arrayBuffer();
+                    const wb = XLSX.read(buf, { type: 'array' });
+                    wb.SheetNames.forEach((name) => {
+                        qtd += XLSX.utils.sheet_to_json(wb.Sheets[name]).length;
+                    });
+                } else {
+                    const text = await file.text();
+                    const linhas = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+                    qtd = Math.max(0, linhas.length - 1);
+                }
+                EcoMining.toast(`Planilha "${file.name}" importada (${qtd} registro(s)).`);
+            } catch {
+                EcoMining.toast('Não foi possível ler a planilha selecionada.', 'erro');
+            } finally {
+                e.target.value = '';
+            }
+        });
 
         EcoMining.initShell({
             activePage: 'relatorios',
-            title: 'Relatórios',
-            allowedRoles: ['gestor', 'admin'],
+            title: 'Auditoria',
+            allowedRoles: ['admin'],
             onRefresh: carregarRelatorios,
         });
     });

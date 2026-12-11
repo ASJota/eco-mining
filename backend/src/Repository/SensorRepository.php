@@ -13,9 +13,6 @@ final class SensorRepository
     {
     }
 
-    /**
-     * @return Sensor[]
-     */
     public function listar(?int $areaId = null, ?string $tipoSensor = null, ?string $status = null): array
     {
         $conds = [];
@@ -124,11 +121,6 @@ final class SensorRepository
         $stmt->execute([':id' => $sensorId]);
     }
 
-    /**
-     * Detecta sensores ativos e Online que ficaram mudos alem do limiar do Watchdog ou bateria <= 2%.
-     *
-     * @return array<int, array<string, mixed>>
-     */
     public function buscarSensoresExpiradosWatchdog(): array
     {
         $stmt = $this->pdo->query(
@@ -200,6 +192,14 @@ final class SensorRepository
         $stmt->bindValue(':ativo', (bool) ($dados['ativo'] ?? true), PDO::PARAM_BOOL);
         $stmt->bindValue(':id', $id, PDO::PARAM_INT);
         $stmt->execute();
+
+        return $stmt->rowCount() > 0;
+    }
+
+    public function atualizarStatus(int $id, string $status): bool
+    {
+        $stmt = $this->pdo->prepare('UPDATE sensores SET status_operacional = :status WHERE id = :id');
+        $stmt->execute([':status' => $status, ':id' => $id]);
 
         return $stmt->rowCount() > 0;
     }

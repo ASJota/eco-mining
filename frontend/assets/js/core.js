@@ -1,22 +1,51 @@
-/**
- * EcoMining IoT — Nucleo Compartilhado Frontend (Fetch REST, RBAC Shell, Toasts e Formatadores)
- */
-
 window.EcoMining = (() => {
     let currentUser = null;
+    let csrfToken = null;
     let liveIntervalId = null;
     const seenNotifIds = new Set();
     let initialNotifLoaded = false;
+    const paginationState = {};
+
+    async function verificarSessaoAtiva() {
+        if (window.location.pathname.endsWith('login.html')) return;
+        document.documentElement.style.visibility = 'hidden';
+        try {
+            const resp = await fetch('/api/auth/me', {
+                method: 'GET',
+                credentials: 'same-origin',
+                cache: 'no-store',
+            });
+            const data = await resp.json().catch(() => null);
+            if (!resp.ok || !data || !data.autenticado) {
+                window.location.replace('/pages/login.html');
+                return;
+            }
+            csrfToken = data.csrf_token || csrfToken;
+            document.documentElement.style.visibility = '';
+        } catch {
+            window.location.replace('/pages/login.html');
+        }
+    }
+
+    window.addEventListener('pageshow', (event) => {
+        if (event.persisted) {
+            verificarSessaoAtiva();
+        }
+    });
 
     async function apiUpload(endpoint, formData) {
+        const headers = {};
+        if (csrfToken) headers['X-CSRF-Token'] = csrfToken;
         const resp = await fetch(endpoint, {
             method: 'POST',
+            headers,
             body: formData,
             credentials: 'same-origin',
+            cache: 'no-store',
         });
         const payload = await resp.json().catch(() => null);
         if (resp.status === 401) {
-            window.location.href = '/pages/login.html';
+            window.location.replace('/pages/login.html');
             throw new Error('Sessão expirada.');
         }
         if (!resp.ok) {
@@ -26,13 +55,17 @@ window.EcoMining = (() => {
     }
 
     async function apiFetch(endpoint, options = {}) {
+        const method = String(options.method || 'GET').toUpperCase();
+        const isMutating = ['POST', 'PUT', 'PATCH', 'DELETE'].includes(method);
         const config = {
-            method: options.method || 'GET',
+            method,
             headers: {
                 ...(options.body ? { 'Content-Type': 'application/json' } : {}),
+                ...(isMutating && csrfToken ? { 'X-CSRF-Token': csrfToken } : {}),
                 ...(options.headers || {}),
             },
             credentials: 'same-origin',
+            cache: 'no-store',
         };
 
         if (options.body && typeof options.body !== 'string') {
@@ -46,7 +79,7 @@ window.EcoMining = (() => {
         const payload = contentType.includes('application/json') ? await resp.json() : null;
 
         if (resp.status === 401 && !window.location.pathname.endsWith('login.html')) {
-            window.location.href = `/pages/login.html?v=${UI_VERSION}`;
+            window.location.replace('/pages/login.html');
             throw new Error('Sessão expirada.');
         }
 
@@ -226,10 +259,7 @@ window.EcoMining = (() => {
         });
     }
 
-    /**
-     * Inicializa o Shell Autenticado (RBAC + Menu Lateral + Topbar + Auto-Refresh IoT).
-     */
-    const UI_VERSION = '4.3';
+    const UI_VERSION = '4.7';
 
     async function initShell({ activePage, title, allowedRoles = ['tecnico', 'gestor', 'admin'], onRefresh = null }) {
         if (window.innerWidth > 980 && localStorage.getItem('ecomining_sidebar_collapsed') === '1') {
@@ -237,16 +267,17 @@ window.EcoMining = (() => {
         }
         const auth = await apiFetch('/api/auth/me');
         if (!auth.autenticado || !auth.usuario) {
-            window.location.href = `/pages/login.html?v=${UI_VERSION}`;
+            window.location.replace('/pages/login.html');
             return null;
         }
 
         currentUser = auth.usuario;
+        csrfToken = auth.csrf_token || null;
 
         if (!allowedRoles.includes(currentUser.perfil)) {
             toast('Seu perfil não possui permissão para acessar este módulo.', 'erro');
             setTimeout(() => {
-                window.location.href = `/pages/dashboard.html?v=${UI_VERSION}`;
+                window.location.replace('/pages/dashboard.html');
             }, 900);
             return null;
         }
@@ -256,6 +287,7 @@ window.EcoMining = (() => {
         bindModalDismiss();
         atualizarBadgeAlertas();
         atualizarCentralNotificacoes();
+        verificarPopupSimulador(activePage);
 
         if (typeof onRefresh === 'function') {
             await onRefresh();
@@ -315,9 +347,9 @@ window.EcoMining = (() => {
             {
                 id: 'relatorios',
                 href: '/pages/relatorios.html',
-                label: 'Relatórios',
+                label: 'Auditoria',
                 icon: '<svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>',
-                show: isGestorPlus,
+                show: isAdmin,
             },
             {
                 id: 'usuarios',
@@ -389,7 +421,14 @@ window.EcoMining = (() => {
             try {
                 await apiFetch('/api/auth/logout', { method: 'POST' });
             } finally {
-                window.location.href = `/pages/login.html?v=${UI_VERSION}`;
+                currentUser = null;
+                csrfToken = null;
+                if (liveIntervalId) {
+                    clearInterval(liveIntervalId);
+                    liveIntervalId = null;
+                }
+                sessionStorage.clear();
+                window.location.replace('/pages/login.html');
             }
         });
     }
@@ -401,8 +440,8 @@ window.EcoMining = (() => {
         const inicial = String((user && user.nome) || 'U').trim().charAt(0).toUpperCase();
 
         host.innerHTML = `
-            <div style="display:flex;align-items:center;gap:12px">
-                <button id="btn-mobile-sidebar" type="button" class="btn btn-secondary btn-sm mobile-nav-btn">☰ Menu</button>
+            <div style="display:flex;align-items:center;gap:10px;min-width:0;flex:1">
+                <button id="btn-mobile-sidebar" type="button" class="btn btn-secondary btn-sm mobile-nav-btn" aria-label="Abrir menu">☰</button>
                 <div class="topbar-title">
                     <h1>${escapeHtml(title)}</h1>
                 </div>
@@ -455,8 +494,15 @@ window.EcoMining = (() => {
             }
         });
 
-        document.getElementById('btn-mobile-sidebar')?.addEventListener('click', () => {
+        document.getElementById('btn-mobile-sidebar')?.addEventListener('click', (e) => {
+            e.stopPropagation();
             document.getElementById('app-sidebar')?.classList.toggle('open');
+        });
+        document.addEventListener('click', (e) => {
+            const sb = document.getElementById('app-sidebar');
+            if (sb && sb.classList.contains('open') && !sb.contains(e.target) && !e.target.closest('#btn-mobile-sidebar')) {
+                sb.classList.remove('open');
+            }
         });
     }
 
@@ -481,7 +527,7 @@ window.EcoMining = (() => {
         try {
             const data = await apiFetch('/api/acoes');
             const acoes = data.acoes || [];
-            const pendentes = acoes.filter((a) => a.status === 'Pendente').slice(0, 5).length;
+            const pendentes = acoes.filter((a) => a.status === 'Pendente').length;
             const emCurso = acoes.filter((a) => a.status === 'Em curso').length;
             const abertos = pendentes + emCurso;
             badge.textContent = abertos > 99 ? '99+' : String(abertos);
@@ -553,6 +599,137 @@ window.EcoMining = (() => {
         }
     }
 
+    function verificarPopupSimulador(activePage) {
+        if (!['dashboard', 'alertas-acoes'].includes(activePage)) return;
+        const raw = localStorage.getItem('ecomining_sim_alerta_popup');
+        if (!raw) return;
+
+        localStorage.removeItem('ecomining_sim_alerta_popup');
+        let info = null;
+        try {
+            info = JSON.parse(raw);
+        } catch {
+            return;
+        }
+        if (!info || !info.mensagem) return;
+        if (info.ts && (Date.now() - Number(info.ts)) > 15 * 60 * 1000) return;
+
+        let modal = document.getElementById('modal-sim-alerta-popup');
+        if (!modal) {
+            modal = document.createElement('div');
+            modal.id = 'modal-sim-alerta-popup';
+            modal.className = 'modal-backdrop';
+            modal.innerHTML = `
+                <div class="modal-panel sim-alert-panel" role="alertdialog" aria-modal="true">
+                    <div class="modal-header sim-alert-header">
+                        <h3>Alerta Ambiental Disparado</h3>
+                        <button type="button" class="modal-close" id="sim-popup-close" aria-label="Fechar">✕</button>
+                    </div>
+                    <div class="modal-body" style="gap:16px">
+                        <div style="display:flex;align-items:flex-start;gap:12px">
+                            <span class="sim-alert-badge" aria-hidden="true">
+                                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                            </span>
+                            <div style="display:flex;flex-direction:column;gap:4px">
+                                <strong id="sim-popup-titulo" style="font-size:14px;color:var(--verde-escuro)">Ocorrência Crítica Detectada</strong>
+                                <p id="sim-popup-msg" style="margin:0;font-size:13px;color:var(--slate-700);line-height:1.5"></p>
+                            </div>
+                        </div>
+                        ${activePage === 'dashboard' ? `
+                            <div style="display:flex;justify-content:center;padding-top:4px">
+                                <a href="/pages/alertas-acoes.html?v=4.3" class="btn btn-primary btn-sm">Ir para Alertas & Ações</a>
+                            </div>
+                        ` : ''}
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(modal);
+        }
+
+        document.getElementById('sim-popup-titulo').textContent = info.titulo || 'Ocorrência Crítica Detectada';
+        document.getElementById('sim-popup-msg').textContent = info.mensagem;
+        modal.classList.add('open');
+
+        const fechar = () => modal.classList.remove('open');
+        document.getElementById('sim-popup-close').onclick = fechar;
+        modal.onclick = (e) => {
+            if (e.target === modal) fechar();
+        };
+    }
+
+    function paginarTabela({ tbodyId, itens = [], renderLinha, perPage = 10, emptyHtml = '', onRender = null }) {
+        const tbody = document.getElementById(tbodyId);
+        if (!tbody) return;
+
+        const wrap = tbody.closest('.table-wrap');
+        let pager = wrap ? wrap.parentElement?.querySelector(`.table-pagination[data-pager-for="${tbodyId}"]`) : null;
+        if (!pager && wrap && wrap.parentElement) {
+            pager = document.createElement('div');
+            pager.className = 'table-pagination';
+            pager.dataset.pagerFor = tbodyId;
+            wrap.insertAdjacentElement('afterend', pager);
+        }
+
+        const total = itens.length;
+        if (total === 0) {
+            tbody.innerHTML = emptyHtml;
+            if (pager) pager.style.display = 'none';
+            return;
+        }
+
+        const totalPages = Math.max(1, Math.ceil(total / perPage));
+        let page = paginationState[tbodyId] || 1;
+        if (page > totalPages) page = totalPages;
+        if (page < 1) page = 1;
+        paginationState[tbodyId] = page;
+
+        const start = (page - 1) * perPage;
+        const end = Math.min(total, start + perPage);
+        tbody.innerHTML = itens.slice(start, end).map(renderLinha).join('');
+        if (typeof onRender === 'function') onRender();
+
+        if (!pager) return;
+        if (total <= perPage) {
+            pager.style.display = 'none';
+            return;
+        }
+
+        const pages = [];
+        const addPage = (p) => {
+            if (!pages.includes(p)) pages.push(p);
+        };
+        addPage(1);
+        for (let i = Math.max(2, page - 1); i <= Math.min(totalPages - 1, page + 1); i++) addPage(i);
+        addPage(totalPages);
+
+        let btnsHtml = `<button type="button" class="page-btn" data-page="${page - 1}" ${page === 1 ? 'disabled' : ''} aria-label="Página anterior">‹</button>`;
+        let prev = 0;
+        pages.forEach((p) => {
+            if (prev && p - prev > 1) {
+                btnsHtml += '<span style="padding:0 4px;color:var(--slate-500)">…</span>';
+            }
+            btnsHtml += `<button type="button" class="page-btn ${p === page ? 'active' : ''}" data-page="${p}">${p}</button>`;
+            prev = p;
+        });
+        btnsHtml += `<button type="button" class="page-btn" data-page="${page + 1}" ${page === totalPages ? 'disabled' : ''} aria-label="Próxima página">›</button>`;
+
+        pager.style.display = 'flex';
+        pager.innerHTML = `
+            <span>Mostrando ${start + 1}–${end} de ${total}</span>
+            <div class="table-pagination-btns">${btnsHtml}</div>
+        `;
+
+        pager.querySelectorAll('.page-btn[data-page]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const next = Number(btn.dataset.page);
+                if (next >= 1 && next <= totalPages && next !== page) {
+                    paginationState[tbodyId] = next;
+                    paginarTabela({ tbodyId, itens, renderLinha, perPage, emptyHtml, onRender });
+                }
+            });
+        });
+    }
+
     function getUser() {
         return currentUser;
     }
@@ -566,7 +743,7 @@ window.EcoMining = (() => {
                 modal.className = 'modal-backdrop';
                 modal.innerHTML = `
                     <div class="modal-panel confirm-modal-panel" role="dialog" aria-modal="true" aria-labelledby="confirm-modal-title">
-                        <div class="modal-header">
+                        <div class="modal-header confirm-modal-header">
                             <h3 id="confirm-modal-title">Confirmar exclusão</h3>
                             <button type="button" class="modal-close" id="confirm-modal-close" aria-label="Fechar">✕</button>
                         </div>
@@ -578,8 +755,7 @@ window.EcoMining = (() => {
                                 <p id="confirm-modal-msg" style="margin:2px 0 0;font-size:13.5px;color:var(--verde-escuro);line-height:1.5"></p>
                             </div>
                             <div class="confirm-modal-actions">
-                                <button type="button" id="confirm-modal-cancel" class="btn btn-secondary btn-sm">Cancelar</button>
-                                <button type="button" id="confirm-modal-ok" class="btn btn-danger btn-sm">Excluir</button>
+                                <button type="button" id="confirm-modal-ok" class="btn btn-danger btn-sm" style="min-width:120px">Excluir</button>
                             </div>
                         </div>
                     </div>
@@ -590,7 +766,6 @@ window.EcoMining = (() => {
             const titleEl = document.getElementById('confirm-modal-title');
             const msgEl = document.getElementById('confirm-modal-msg');
             const okBtn = document.getElementById('confirm-modal-ok');
-            const cancelBtn = document.getElementById('confirm-modal-cancel');
             const closeBtn = document.getElementById('confirm-modal-close');
 
             titleEl.textContent = titulo;
@@ -601,7 +776,6 @@ window.EcoMining = (() => {
             const cleanup = (res) => {
                 modal.classList.remove('open');
                 okBtn.onclick = null;
-                cancelBtn.onclick = null;
                 closeBtn.onclick = null;
                 modal.onclick = null;
                 document.removeEventListener('keydown', onKey);
@@ -613,7 +787,6 @@ window.EcoMining = (() => {
             };
 
             okBtn.onclick = () => cleanup(true);
-            cancelBtn.onclick = () => cleanup(false);
             closeBtn.onclick = () => cleanup(false);
             modal.onclick = (e) => {
                 if (e.target === modal) cleanup(false);
@@ -627,6 +800,7 @@ window.EcoMining = (() => {
         apiUpload,
         toast,
         confirmar,
+        paginarTabela,
         escapeHtml,
         formatDateTime,
         formatNumber,

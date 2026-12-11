@@ -6,17 +6,10 @@ namespace EcoMining\Service;
 
 use EcoMining\Domain\Area;
 
-/**
- * Servico Geoespacial: Distancia Geodesica (Haversine), Geofencing (Point-in-Polygon)
- * e Calculo de Proximidade de Focos Termicos ate Bordas Urbanas e Reservas Florestais.
- */
 final class GeoCalculo
 {
     private const RAIO_TERRA_METROS = 6371000.0;
 
-    /**
-     * Calcula a distancia geodesica em metros entre dois pontos WGS84 (Haversine).
-     */
     public function distanciaMetros(float $lat1, float $lon1, float $lat2, float $lon2): float
     {
         $dLat = deg2rad($lat2 - $lat1);
@@ -30,9 +23,6 @@ final class GeoCalculo
         return round(self::RAIO_TERRA_METROS * $c, 2);
     }
 
-    /**
-     * Verifica se uma coordenada (lat, lon) esta contida no poligono GeoJSON (algoritmo Ray-Casting).
-     */
     public function pontoDentroPoligono(float $lat, float $lon, ?array $geojson): bool
     {
         $anel = $this->extrairAnelExterior($geojson);
@@ -43,8 +33,8 @@ final class GeoCalculo
         $dentro = false;
         $n = count($anel);
         for ($i = 0, $j = $n - 1; $i < $n; $j = $i++) {
-            $xi = (float) $anel[$i][0]; // lon
-            $yi = (float) $anel[$i][1]; // lat
+            $xi = (float) $anel[$i][0];
+            $yi = (float) $anel[$i][1];
             $xj = (float) $anel[$j][0];
             $yj = (float) $anel[$j][1];
 
@@ -59,11 +49,6 @@ final class GeoCalculo
         return $dentro;
     }
 
-    /**
-     * Calcula a menor distancia em metros ate a borda urbana de Parauapebas (ou reserva sensivel).
-     *
-     * @param Area[] $areas
-     */
     public function menorDistanciaZonaSensivelMetros(float $lat, float $lon, array $areas, string $tipoAlvo = 'borda_urbana'): ?float
     {
         $menor = null;
@@ -77,11 +62,9 @@ final class GeoCalculo
                 return 0.0;
             }
 
-            // Distancia ao centroide
             $distCentro = $this->distanciaMetros($lat, $lon, $area->getLatitude(), $area->getLongitude());
             $menor = $menor === null ? $distCentro : min($menor, $distCentro);
 
-            // Distancia aos vertices e pontos medios das arestas do poligono para maior precisao de borda
             $anel = $this->extrairAnelExterior($area->getGeojson());
             $qtd = count($anel);
             for ($i = 0; $i < $qtd; $i++) {
@@ -102,9 +85,6 @@ final class GeoCalculo
         return $menor !== null ? round($menor, 2) : null;
     }
 
-    /**
-     * @return array<int, array{0: float, 1: float}>
-     */
     private function extrairAnelExterior(?array $geojson): array
     {
         if ($geojson === null) {

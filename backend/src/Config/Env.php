@@ -4,9 +4,6 @@ declare(strict_types=1);
 
 namespace EcoMining\Config;
 
-/**
- * Carregador centralizado de variaveis de ambiente (Docker env + arquivo .env opcional).
- */
 final class Env
 {
     private static bool $loaded = false;

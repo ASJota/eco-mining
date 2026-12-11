@@ -11,11 +11,12 @@ use EcoMining\Repository\UsuarioRepository;
 use InvalidArgumentException;
 use RuntimeException;
 
-/**
- * Servico de Autenticacao Segura (password_hash / sessoes PHP) e RBAC em 3 Niveis.
- */
 final class AuthService
 {
+    private const MAX_TENTATIVAS_LOGIN = 5;
+    private const JANELA_BLOQUEIO_SEG = 900;
+    private const TIMEOUT_SESSAO_SEG = 1800;
+
     public function __construct(
         private UsuarioRepository $usuarioRepo,
         private AuditoriaRepository $auditoriaRepo
@@ -25,15 +26,174 @@ final class AuthService
     public static function iniciarSessao(): void
     {
         if (session_status() === PHP_SESSION_NONE) {
+            $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+                || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
             session_name('ecomining_session');
             session_set_cookie_params([
                 'lifetime' => 0,
                 'path' => '/',
+                'secure' => $isHttps,
                 'httponly' => true,
                 'samesite' => 'Lax',
             ]);
             session_start();
         }
+    }
+
+    private static function fingerprintAtual(): string
+    {
+        return hash('sha256', (string) ($_SERVER['HTTP_USER_AGENT'] ?? ''));
+    }
+
+    private static function encerrarSessaoInterna(): void
+    {
+        $_SESSION = [];
+        if (ini_get('session.use_cookies')) {
+            $params = session_get_cookie_params();
+            setcookie(
+                session_name(),
+                '',
+                time() - 42000,
+                $params['path'],
+                $params['domain'],
+                $params['secure'],
+                $params['httponly']
+            );
+        }
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            session_destroy();
+        }
+    }
+
+    public static function obterCsrfToken(): string
+    {
+        self::iniciarSessao();
+        if (empty($_SESSION['csrf_token']) || !is_string($_SESSION['csrf_token'])) {
+            $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+        }
+        return $_SESSION['csrf_token'];
+    }
+
+    public static function validarCsrfToken(): void
+    {
+        self::iniciarSessao();
+        $esperado = (string) ($_SESSION['csrf_token'] ?? '');
+        $recebido = (string) ($_SERVER['HTTP_X_CSRF_TOKEN'] ?? '');
+        if ($esperado === '' || $recebido === '' || !hash_equals($esperado, $recebido)) {
+            HttpResponse::error('Token CSRF inválido ou ausente. Recarregue a página.', 403);
+        }
+    }
+
+    private function chaveBruteForce(string $email): string
+    {
+        return hash('sha256', HttpResponse::clientIp() . '|' . strtolower(trim($email)));
+    }
+
+    private function arquivoBruteForce(): string
+    {
+        return sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'ecomining_login_attempts.json';
+    }
+
+    private function verificarBloqueioBruteForce(string $email): void
+    {
+        $file = $this->arquivoBruteForce();
+        if (!is_file($file)) {
+            return;
+        }
+        $fp = @fopen($file, 'r');
+        if ($fp === false) {
+            return;
+        }
+        flock($fp, LOCK_SH);
+        $raw = stream_get_contents($fp);
+        flock($fp, LOCK_UN);
+        fclose($fp);
+
+        $data = json_decode($raw ?: '{}', true);
+        if (!is_array($data)) {
+            return;
+        }
+        $key = $this->chaveBruteForce($email);
+        $entry = $data[$key] ?? null;
+        if (!is_array($entry)) {
+            return;
+        }
+
+        $agora = time();
+        $bloqueadoAte = (int) ($entry['blocked_until'] ?? 0);
+        if ($bloqueadoAte > $agora) {
+            $restanteMin = (int) ceil(($bloqueadoAte - $agora) / 60);
+            throw new RuntimeException(
+                "Muitas tentativas de login inválidas. Aguarde {$restanteMin} minuto(s) e tente novamente.",
+                429
+            );
+        }
+    }
+
+    private function registrarFalhaBruteForce(string $email): void
+    {
+        $file = $this->arquivoBruteForce();
+        $fp = @fopen($file, 'c+');
+        if ($fp === false) {
+            return;
+        }
+        flock($fp, LOCK_EX);
+        $raw = stream_get_contents($fp);
+        $data = json_decode($raw ?: '{}', true);
+        if (!is_array($data)) {
+            $data = [];
+        }
+
+        $agora = time();
+        foreach ($data as $k => $v) {
+            if (!is_array($v) || (($agora - (int) ($v['last_attempt'] ?? 0)) > self::JANELA_BLOQUEIO_SEG && (int) ($v['blocked_until'] ?? 0) < $agora)) {
+                unset($data[$k]);
+            }
+        }
+
+        $key = $this->chaveBruteForce($email);
+        $entry = $data[$key] ?? ['count' => 0, 'first_attempt' => $agora, 'last_attempt' => $agora, 'blocked_until' => 0];
+        if (($agora - (int) ($entry['first_attempt'] ?? $agora)) > self::JANELA_BLOQUEIO_SEG) {
+            $entry = ['count' => 0, 'first_attempt' => $agora, 'last_attempt' => $agora, 'blocked_until' => 0];
+        }
+
+        $entry['count'] = (int) $entry['count'] + 1;
+        $entry['last_attempt'] = $agora;
+        if ($entry['count'] >= self::MAX_TENTATIVAS_LOGIN) {
+            $entry['blocked_until'] = $agora + self::JANELA_BLOQUEIO_SEG;
+        }
+        $data[$key] = $entry;
+
+        ftruncate($fp, 0);
+        rewind($fp);
+        fwrite($fp, (string) json_encode($data));
+        fflush($fp);
+        flock($fp, LOCK_UN);
+        fclose($fp);
+    }
+
+    private function limparFalhasBruteForce(string $email): void
+    {
+        $file = $this->arquivoBruteForce();
+        if (!is_file($file)) {
+            return;
+        }
+        $fp = @fopen($file, 'c+');
+        if ($fp === false) {
+            return;
+        }
+        flock($fp, LOCK_EX);
+        $raw = stream_get_contents($fp);
+        $data = json_decode($raw ?: '{}', true);
+        if (is_array($data)) {
+            unset($data[$this->chaveBruteForce($email)]);
+            ftruncate($fp, 0);
+            rewind($fp);
+            fwrite($fp, (string) json_encode($data));
+            fflush($fp);
+        }
+        flock($fp, LOCK_UN);
+        fclose($fp);
     }
 
     public function login(string $email, string $senha): array
@@ -45,8 +205,11 @@ final class AuthService
             throw new InvalidArgumentException('E-mail e senha são obrigatórios.');
         }
 
+        $this->verificarBloqueioBruteForce($emailLimpo);
+
         $usuario = $this->usuarioRepo->buscarPorEmail($emailLimpo);
         if ($usuario === null || !$usuario->verificarSenha($senha)) {
+            $this->registrarFalhaBruteForce($emailLimpo);
             $this->auditoriaRepo->registrar(
                 null,
                 $emailLimpo,
@@ -63,6 +226,7 @@ final class AuthService
             throw new RuntimeException('Conta desativada pelo administrador do sistema.', 403);
         }
 
+        $this->limparFalhasBruteForce($emailLimpo);
         session_regenerate_id(true);
         $this->usuarioRepo->registrarUltimoLogin((int) $usuario->getId());
 
@@ -74,6 +238,9 @@ final class AuthService
         ];
 
         $_SESSION['usuario'] = $payload;
+        $_SESSION['ultima_atividade'] = time();
+        $_SESSION['fingerprint'] = self::fingerprintAtual();
+        $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
 
         $this->auditoriaRepo->registrar(
             (int) $usuario->getId(),
@@ -105,28 +272,30 @@ final class AuthService
             );
         }
 
-        $_SESSION = [];
-        if (ini_get('session.use_cookies')) {
-            $params = session_get_cookie_params();
-            setcookie(
-                session_name(),
-                '',
-                time() - 42000,
-                $params['path'],
-                $params['domain'],
-                $params['secure'],
-                $params['httponly']
-            );
-        }
-        session_destroy();
+        self::encerrarSessaoInterna();
     }
 
     public function usuarioAtual(): ?array
     {
         self::iniciarSessao();
-        return isset($_SESSION['usuario']) && is_array($_SESSION['usuario'])
-            ? $_SESSION['usuario']
-            : null;
+        if (!isset($_SESSION['usuario']) || !is_array($_SESSION['usuario'])) {
+            return null;
+        }
+
+        $ultimaAtividade = (int) ($_SESSION['ultima_atividade'] ?? 0);
+        if ($ultimaAtividade > 0 && (time() - $ultimaAtividade) > self::TIMEOUT_SESSAO_SEG) {
+            self::encerrarSessaoInterna();
+            return null;
+        }
+
+        $fp = (string) ($_SESSION['fingerprint'] ?? '');
+        if ($fp !== '' && !hash_equals($fp, self::fingerprintAtual())) {
+            self::encerrarSessaoInterna();
+            return null;
+        }
+
+        $_SESSION['ultima_atividade'] = time();
+        return $_SESSION['usuario'];
     }
 
     public function usuarioAtualAtualizado(): ?array
@@ -158,11 +327,6 @@ final class AuthService
         return $user;
     }
 
-    /**
-     * Garante que o usuario autenticado possua um dos perfis exigidos (RBAC).
-     *
-     * @param string[] $perfisPermitidos
-     */
     public function exigirPerfis(array $perfisPermitidos): array
     {
         $user = $this->exigirAutenticacao();
