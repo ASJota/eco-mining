@@ -2,6 +2,165 @@
  * EcoMining IoT — Reflorestamento Enxuto (Cards % Reflorestado + Abas Talhoes / Vistorias)
  */
 (() => {
+    let refMap = null;
+    let osmLayer = null;
+    let satLayer = null;
+    let refLayerGroup = null;
+    let modoSatelite = false;
+    let areasReflorestamento = [];
+    let selectedAreaId = null;
+
+    function initRefMap() {
+        if (refMap || typeof L === 'undefined') return;
+        refMap = L.map('ref-map', { zoomControl: false }).setView([-6.0585, -49.898], 13);
+        L.control.zoom({ position: 'bottomright' }).addTo(refMap);
+        osmLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '© OpenStreetMap',
+        }).addTo(refMap);
+        satLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+            attribution: 'Tiles © Esri',
+        });
+        refLayerGroup = L.layerGroup().addTo(refMap);
+    }
+
+    function alternarSatelite() {
+        if (!refMap) return;
+        modoSatelite = !modoSatelite;
+        const btn = document.getElementById('ref-btn-sat');
+        const lbl = document.getElementById('ref-sat-label');
+        if (modoSatelite) {
+            refMap.removeLayer(osmLayer);
+            satLayer.addTo(refMap);
+            btn.classList.add('active');
+            lbl.textContent = 'Mapa';
+        } else {
+            refMap.removeLayer(satLayer);
+            osmLayer.addTo(refMap);
+            btn.classList.remove('active');
+            lbl.textContent = 'Satélite';
+        }
+    }
+
+    function selecionarArea(areaId, ajustarZoom = true) {
+        selectedAreaId = areaId;
+        renderInfoIntegrada();
+        renderMapaAreas(ajustarZoom);
+    }
+
+    function renderMapaAreas(ajustarZoom = false) {
+        if (!refMap || !refLayerGroup) return;
+        refLayerGroup.clearLayers();
+        let selectedLayer = null;
+
+        areasReflorestamento.forEach((a) => {
+            const isSel = a.id === selectedAreaId;
+            const cor = a.tipo === 'reserva' ? '#0f5e4b' : '#14785F';
+            const style = {
+                color: isSel ? '#143732' : cor,
+                weight: isSel ? 3 : 1.8,
+                fillColor: cor,
+                fillOpacity: isSel ? 0.34 : 0.14,
+            };
+
+            let layer = null;
+            if (a.geojson) {
+                try {
+                    const gj = typeof a.geojson === 'string' ? JSON.parse(a.geojson) : a.geojson;
+                    layer = L.geoJSON(gj, { style: () => style });
+                } catch (_) {
+                    layer = null;
+                }
+            }
+            if (!layer && a.latitude && a.longitude) {
+                layer = L.circle([Number(a.latitude), Number(a.longitude)], {
+                    radius: Math.max(250, Math.sqrt(Number(a.area_total_ha || 50)) * 65),
+                    ...style,
+                });
+            }
+
+            if (layer) {
+                layer.bindTooltip(
+                    `<strong>${EcoMining.escapeHtml(a.nome)}</strong><br>${EcoMining.formatNumber(a.percentual_reflorestado, 1)}% reflorestado`,
+                    { sticky: true }
+                );
+                layer.on('click', () => selecionarArea(a.id, true));
+                layer.addTo(refLayerGroup);
+                if (isSel) selectedLayer = layer;
+            }
+        });
+
+        if (ajustarZoom && selectedLayer && typeof selectedLayer.getBounds === 'function') {
+            const bounds = selectedLayer.getBounds();
+            if (bounds.isValid()) {
+                refMap.fitBounds(bounds, { padding: [28, 28], maxZoom: 15 });
+            }
+        }
+    }
+
+    function renderInfoIntegrada() {
+        const selectEl = document.getElementById('ref-area-select');
+        const detailHost = document.getElementById('ref-area-detalhe');
+        const resumoHost = document.getElementById('ref-resumo-geral');
+
+        if (!areasReflorestamento.length) {
+            selectEl.innerHTML = '<option value="">Nenhuma área cadastrada</option>';
+            detailHost.innerHTML = '<p style="margin:0;font-size:13px;color:var(--slate-500)">Nenhuma área de recuperação cadastrada.</p>';
+            resumoHost.innerHTML = '';
+            return;
+        }
+
+        const atual = areasReflorestamento.find((a) => a.id === selectedAreaId) || areasReflorestamento[0];
+        selectedAreaId = atual.id;
+
+        selectEl.innerHTML = areasReflorestamento.map((a) => `
+            <option value="${a.id}" ${a.id === atual.id ? 'selected' : ''}>
+                ${EcoMining.escapeHtml(a.nome)}
+            </option>
+        `).join('');
+
+        const pct = Number(atual.percentual_reflorestado || 0);
+        detailHost.innerHTML = `
+            <div class="ref-progress-hero">
+                <div style="display:flex;justify-content:space-between;align-items:baseline">
+                    <span style="font-size:12px;font-weight:600;color:#47635c">Cobertura Reflorestada</span>
+                    <strong style="font-size:22px;font-weight:800;color:var(--verde-claro)">${EcoMining.formatNumber(pct, 1)}%</strong>
+                </div>
+                <div class="progress-track" style="height:9px">
+                    <div class="progress-fill" style="width:${Math.min(100, pct)}%"></div>
+                </div>
+            </div>
+
+            <div class="ref-kpi-grid">
+                <div class="ref-kpi-tile">
+                    <span>Área Plantada</span>
+                    <strong>${EcoMining.formatNumber(atual.area_plantada_ha)} ha</strong>
+                </div>
+                <div class="ref-kpi-tile">
+                    <span>Área Total</span>
+                    <strong>${EcoMining.formatNumber(atual.area_total_ha)} ha</strong>
+                </div>
+            </div>
+        `;
+
+        const desativadas = areasReflorestamento.filter((a) => a.tipo === 'desativada');
+        const somaPlantado = desativadas.reduce((acc, a) => acc + Number(a.area_plantada_ha || 0), 0);
+        const somaTotal = desativadas.reduce((acc, a) => acc + Number(a.area_total_ha || 0), 0);
+        const pctGeral = somaTotal > 0 ? Math.min(100, (somaPlantado / somaTotal) * 100) : 0;
+
+        resumoHost.innerHTML = `
+            <div class="ref-summary-card-head">
+                <span>Recuperação geral (áreas desativadas)</span>
+                <strong>${EcoMining.formatNumber(pctGeral, 1)}%</strong>
+            </div>
+            <div class="progress-track" style="height:7px;background:#cde4dc">
+                <div class="progress-fill" style="width:${pctGeral}%"></div>
+            </div>
+            <span style="font-size:11.5px;color:#36524c;font-weight:500">
+                ${EcoMining.formatNumber(somaPlantado)} ha plantados de ${EcoMining.formatNumber(somaTotal)} ha totais
+            </span>
+        `;
+    }
+
     async function carregarReflorestamento() {
         const dados = await EcoMining.apiFetch('/api/reflorestamento');
         const user = EcoMining.getUser();
@@ -11,38 +170,20 @@
             document.getElementById('btn-nova-area').style.display = 'inline-flex';
         }
 
-        renderCardsProgresso(dados.areas_recuperacao || []);
+        const rec = dados.areas_recuperacao || [];
+        const desativadas = rec.filter((a) => a.tipo === 'desativada');
+        const reservas = rec.filter((a) => a.tipo === 'reserva');
+        areasReflorestamento = desativadas.concat(reservas);
+        if (!selectedAreaId && areasReflorestamento.length) {
+            selectedAreaId = areasReflorestamento[0].id;
+        }
+
+        initRefMap();
+        renderInfoIntegrada();
+        renderMapaAreas(true);
         renderTalhoes(dados.talhoes || [], isGestorPlus);
         renderVistorias(dados.vistorias || []);
         popularSelects(dados.areas_todas || [], dados.talhoes || []);
-    }
-
-    function renderCardsProgresso(areas) {
-        const desativadas = areas.filter((a) => a.tipo === 'desativada');
-        document.getElementById('grid-progresso-reflorestamento').innerHTML = desativadas.map((a) => `
-            <div class="card">
-                <div class="card-body" style="display:flex;flex-direction:column;gap:10px">
-                    <div style="display:flex;justify-content:space-between;align-items:flex-start">
-                        <div>
-                            <strong style="font-size:14.5px;color:var(--verde-escuro)">${EcoMining.escapeHtml(a.nome)}</strong>
-                            <p style="margin:2px 0 0;font-size:11.5px;color:var(--slate-500)">
-                                ${a.qtd_talhoes} talhão(ões) • ${Number(a.total_mudas).toLocaleString('pt-BR')} mudas
-                            </p>
-                        </div>
-                        <span style="font-size:21px;font-weight:700;color:var(--verde-claro)">
-                            ${EcoMining.formatNumber(a.percentual_reflorestado, 1)}%
-                        </span>
-                    </div>
-                    <div class="progress-track" style="height:9px">
-                        <div class="progress-fill" style="width:${Math.min(100, a.percentual_reflorestado)}%"></div>
-                    </div>
-                    <div style="display:flex;justify-content:space-between;font-size:11.5px;color:var(--slate-600)">
-                        <span>Plantado: <b>${EcoMining.formatNumber(a.area_plantada_ha)} ha</b></span>
-                        <span>Total: <b>${EcoMining.formatNumber(a.area_total_ha)} ha</b></span>
-                    </div>
-                </div>
-            </div>
-        `).join('');
     }
 
     function renderTalhoes(talhoes, isGestorPlus) {
@@ -52,13 +193,12 @@
                 <td><strong>${EcoMining.escapeHtml(t.nome_talhao)}</strong></td>
                 <td>${EcoMining.escapeHtml(t.area_nome)}</td>
                 <td><strong>${EcoMining.formatNumber(t.area_plantada_ha)} ha</strong></td>
-                <td>${Number(t.qtd_mudas).toLocaleString('pt-BR')}</td>
                 <td><span class="badge badge-normal">${EcoMining.formatNumber(t.taxa_sobrevivencia_pct, 1)}%</span></td>
-                <td style="max-width:260px">${EcoMining.escapeHtml(t.especies_nativas)}</td>
-                <td>${EcoMining.escapeHtml(t.data_plantio)}</td>
                 <td>
                     ${isGestorPlus
-                        ? `<button type="button" class="btn btn-danger btn-sm btn-del-talhao" data-id="${t.id}">✕</button>`
+                        ? `<button type="button" class="btn btn-icon btn-icon-white btn-del-talhao" data-id="${t.id}" title="Remover talhão" aria-label="Remover talhão">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
+                           </button>`
                         : '—'}
                 </td>
             </tr>
@@ -66,7 +206,12 @@
 
         tbody.querySelectorAll('.btn-del-talhao').forEach((btn) => {
             btn.addEventListener('click', async () => {
-                if (!confirm('Remover este talhão?')) return;
+                const ok = await EcoMining.confirmar({
+                    titulo: 'Remover talhão',
+                    mensagem: 'Deseja remover este talhão de reflorestamento?',
+                    textoConfirmar: 'Remover',
+                });
+                if (!ok) return;
                 try {
                     await EcoMining.apiFetch(`/api/reflorestamento/talhoes/${btn.dataset.id}`, { method: 'DELETE' });
                     EcoMining.toast('Talhão removido.');
@@ -81,16 +226,14 @@
     function renderVistorias(vistorias) {
         const tbody = document.getElementById('tbody-vistorias');
         if (!vistorias.length) {
-            tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--slate-500)">Nenhuma vistoria registrada.</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--slate-500)">Nenhuma vistoria registrada.</td></tr>';
             return;
         }
         tbody.innerHTML = vistorias.map((v) => `
             <tr>
                 <td>${EcoMining.formatDateTime(v.data_vistoria)}</td>
                 <td><strong>${EcoMining.escapeHtml(v.nome_talhao)}</strong></td>
-                <td>${EcoMining.escapeHtml(v.tecnico_nome)}</td>
                 <td><span class="badge badge-normal">${EcoMining.formatNumber(v.taxa_sobrevivencia_pct, 1)}%</span></td>
-                <td>${EcoMining.formatNumber(v.altura_media_cm, 1)} cm</td>
                 <td>${EcoMining.escapeHtml(v.observacoes)}</td>
             </tr>
         `).join('');
@@ -109,6 +252,11 @@
 
     document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('tal-data').value = new Date().toISOString().slice(0, 10);
+        document.getElementById('ref-btn-sat').addEventListener('click', alternarSatelite);
+        document.getElementById('ref-area-select').addEventListener('change', (e) => {
+            const id = Number(e.target.value);
+            if (id > 0) selecionarArea(id, true);
+        });
 
         document.querySelectorAll('[data-ref-tab]').forEach((btn) => {
             btn.addEventListener('click', () => {

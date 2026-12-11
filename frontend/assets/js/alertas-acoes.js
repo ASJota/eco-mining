@@ -41,7 +41,6 @@
                     ${EcoMining.badgeClassificacao(ac.prioridade)}
                 </div>
                 <strong style="font-size:13px;color:var(--verde-escuro)">${EcoMining.escapeHtml(ac.titulo)}</strong>
-                <span style="font-size:11.5px;color:var(--slate-600)">${EcoMining.escapeHtml(ac.area_nome)}</span>
                 <div style="display:flex;gap:6px;flex-wrap:wrap;font-size:11px">
                     <span class="badge badge-neutral">Fotos: ${ac.qtd_evidencias || 0}</span>
                     <span class="badge ${ac.pendencias_checklist === 0 ? 'badge-normal' : 'badge-atencao'}">
@@ -104,6 +103,8 @@
                 </option>
             `).join('');
             document.getElementById('inc-prioridade').value = ac.prioridade;
+            const slaInput = document.getElementById('inc-prazo-sla');
+            slaInput.value = ac.prazo_sla ? String(ac.prazo_sla).slice(0, 16).replace(' ', 'T') : '';
             document.getElementById('btn-validar-gestor').disabled = ac.status !== 'Concluida' || ac.validado_gestor;
         } else {
             boxGestor.style.display = 'none';

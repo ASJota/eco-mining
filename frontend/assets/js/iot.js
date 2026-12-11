@@ -58,49 +58,74 @@
             return;
         }
 
+        const iconeTipo = (tipo) => {
+            if (tipo === 'turbidez') {
+                return '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>';
+            }
+            if (tipo === 'qualidade_ar') {
+                return '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.7 7.7a2.5 2.5 0 1 1 1.8 4.3H2"/><path d="M9.6 4.6A2 2 0 1 1 11 8H2"/><path d="M12.6 19.4A2 2 0 1 0 14 16H2"/></svg>';
+            }
+            if (tipo === 'ruido') {
+                return '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>';
+            }
+            return '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/></svg>';
+        };
+
         host.innerHTML = lista.map((s) => {
             const bat = Number(s.bateria_pct || 0);
-            const corBat = bat > 45 ? '#14785F' : bat > 18 ? '#b7791f' : '#c53030';
+            const corBat = bat > 45 ? '#14785F' : bat > 18 ? '#d97706' : '#c53030';
+            const clsCard = s.status_operacional !== 'Online'
+                ? 'sensor-card--offline'
+                : s.ultima_classificacao === 'Alerta'
+                    ? 'sensor-card--alerta'
+                    : s.ultima_classificacao === 'Atenção'
+                        ? 'sensor-card--atencao'
+                        : '';
 
             return `
-                <article class="card" style="display:flex;flex-direction:column;justify-content:space-between">
-                    <div class="card-body" style="display:flex;flex-direction:column;gap:10px">
-                        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">
-                            <div>
-                                <span style="font-size:11px;font-weight:700;color:var(--verde-claro)">${EcoMining.escapeHtml(s.codigo)}</span>
-                                <h3 style="margin:2px 0 0;font-size:13.5px;font-weight:700;color:var(--verde-escuro)">${EcoMining.escapeHtml(s.nome)}</h3>
-                                <p style="margin:2px 0 0;font-size:11px;color:var(--slate-500)">${EcoMining.escapeHtml(s.area_nome)}</p>
+                <article class="card sensor-card ${clsCard}">
+                    <div class="sensor-card-header">
+                        <div class="sensor-code-wrap">
+                            <span class="sensor-type-icon" aria-hidden="true">${iconeTipo(s.tipo_sensor)}</span>
+                            <div style="min-width:0">
+                                <div class="sensor-code" title="${EcoMining.escapeHtml(s.nome)}">${EcoMining.escapeHtml(s.nome)}</div>
                             </div>
-                            ${EcoMining.badgeStatusSensor(s.status_operacional)}
                         </div>
+                        ${EcoMining.badgeStatusSensor(s.status_operacional)}
+                    </div>
 
-                        <div style="background:var(--fundo-tela);border:1px solid var(--borda-tela);border-radius:9px;padding:9px 11px;display:flex;justify-content:space-between;align-items:center">
+                    <div class="sensor-card-body">
+                        <div class="sensor-metric-box">
                             <div>
-                                <span style="font-size:10.5px;color:var(--slate-500);display:block">${EcoMining.escapeHtml(EcoMining.labelTipoSensor(s.tipo_sensor))}</span>
-                                <strong style="font-size:18px;color:var(--verde-escuro)">
-                                    ${s.ultimo_valor !== null ? `${EcoMining.formatNumber(s.ultimo_valor)} ${EcoMining.escapeHtml(s.unidade || '')}` : '—'}
-                                </strong>
+                                <div class="sensor-metric-label">${EcoMining.escapeHtml(EcoMining.labelTipoSensor(s.tipo_sensor))}</div>
+                                <div class="sensor-metric-value">
+                                    ${s.ultimo_valor !== null ? `${EcoMining.formatNumber(s.ultimo_valor)}<span class="sensor-metric-unit">${EcoMining.escapeHtml(s.unidade || '')}</span>` : '—'}
+                                </div>
                             </div>
                             ${EcoMining.badgeClassificacao(s.ultima_classificacao)}
                         </div>
 
-                        <div>
-                            <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:4px">
-                                <span style="color:var(--slate-600)">Bateria</span>
-                                <strong style="color:${corBat}">${EcoMining.formatNumber(bat, 0)}%</strong>
-                            </div>
-                            <div class="progress-track">
-                                <div class="progress-fill" style="width:${Math.min(100, bat)}%;background:${corBat}"></div>
+                        <div class="sensor-meta-row">
+                            <span>Bateria</span>
+                            <div class="sensor-battery">
+                                <div class="sensor-battery-bar">
+                                    <div class="sensor-battery-fill" style="width:${Math.min(100, bat)}%;background:${corBat}"></div>
+                                </div>
+                                <span style="color:${corBat}">${EcoMining.formatNumber(bat, 0)}%</span>
                             </div>
                         </div>
                     </div>
 
-                    <div style="padding:9px 16px;border-top:1px solid var(--slate-100);background:var(--fundo-tela);display:flex;justify-content:space-between;align-items:center;gap:6px">
+                    <div class="sensor-card-footer">
                         <button type="button" class="btn btn-secondary btn-sm btn-hist-sensor" data-id="${s.id}">Histórico</button>
                         ${isAdmin ? `
-                            <div style="display:flex;gap:5px">
-                                <button type="button" class="btn btn-secondary btn-sm btn-edit-sns" data-id="${s.id}">Editar</button>
-                                <button type="button" class="btn btn-danger btn-sm btn-del-sns" data-id="${s.id}">✕</button>
+                            <div class="sensor-card-actions">
+                                <button type="button" class="btn btn-secondary btn-icon btn-edit-sns" data-id="${s.id}" title="Editar sensor" aria-label="Editar sensor">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                                </button>
+                                <button type="button" class="btn btn-icon btn-icon-white btn-del-sns" data-id="${s.id}" title="Excluir sensor" aria-label="Excluir sensor">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
+                                </button>
                             </div>
                         ` : ''}
                     </div>
@@ -195,12 +220,12 @@
         const host = document.getElementById('grid-cards-limites');
 
         host.innerHTML = limites.map((l) => `
-            <form class="card form-limite-item" data-id="${l.id}">
+            <form class="card limite-card form-limite-item" data-id="${l.id}">
                 <div class="card-header">
                     <h3 class="card-title">${EcoMining.escapeHtml(l.indicador)} (${EcoMining.escapeHtml(l.unidade)})</h3>
                     <button type="submit" class="btn btn-primary btn-sm">Salvar</button>
                 </div>
-                <div class="card-body form-grid">
+                <div class="card-body limite-fields-grid">
                     <div class="form-group">
                         <label class="form-label">Ideal</label>
                         <input name="valor_ideal" type="number" step="0.1" value="${l.valor_ideal}" class="form-control" required />
@@ -257,6 +282,7 @@
         document.getElementById('pane-iot-sensores').style.display = tabId === 'sensores' ? 'flex' : 'none';
         document.getElementById('pane-iot-limites').style.display = tabId === 'limites' ? 'flex' : 'none';
         document.getElementById('pane-iot-simulador').style.display = tabId === 'simulador' ? 'flex' : 'none';
+        document.getElementById('iot-sensores-controls').style.display = tabId === 'sensores' ? 'flex' : 'none';
 
         if (tabId === 'limites') carregarLimites();
     }
@@ -267,16 +293,6 @@
 
         document.querySelectorAll('[data-iot-tab]').forEach((btn) => {
             btn.addEventListener('click', () => trocarAba(btn.dataset.iotTab));
-        });
-
-        document.getElementById('btn-run-watchdog').addEventListener('click', async () => {
-            try {
-                const res = await EcoMining.apiFetch('/api/sensores/watchdog', { method: 'POST' });
-                EcoMining.toast(res.mensagem);
-                await carregarSensores();
-            } catch (err) {
-                EcoMining.toast(err.message, 'erro');
-            }
         });
 
         document.getElementById('btn-novo-sensor').addEventListener('click', async () => {
@@ -357,7 +373,7 @@
 
         const user = await EcoMining.initShell({
             activePage: 'iot',
-            title: 'Sensores IoT',
+            title: 'Sensores',
             onRefresh: atualizarAbaAtiva,
         });
 

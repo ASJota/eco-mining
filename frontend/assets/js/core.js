@@ -120,7 +120,7 @@ window.EcoMining = (() => {
 
     function badgeStatusSensor(status) {
         const s = String(status || 'Online');
-        if (s === 'Online') return '<span class="badge badge-online">● Online</span>';
+        if (s === 'Online') return '<span class="badge badge-online">● Ativo</span>';
         if (s === 'Offline') return '<span class="badge badge-offline">● Offline</span>';
         return '<span class="badge badge-atencao">● Manutenção</span>';
     }
@@ -290,9 +290,16 @@ window.EcoMining = (() => {
                 show: true,
             },
             {
+                id: 'reflorestamento',
+                href: '/pages/reflorestamento.html',
+                label: 'Reflorestamento',
+                icon: '<svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"></path><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"></path></svg>',
+                show: true,
+            },
+            {
                 id: 'iot',
                 href: '/pages/iot.html',
-                label: 'Sensores IoT',
+                label: 'Sensores',
                 icon: '<svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.111 16.404a5.5 5.5 0 017.778 0M12 20h.01m-7.08-7.071c3.904-3.905 10.236-3.905 14.14 0M1.394 9.393c5.857-5.857 15.355-5.857 21.213 0"></path></svg>',
                 show: true,
             },
@@ -303,13 +310,6 @@ window.EcoMining = (() => {
                 icon: '<svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path></svg>',
                 show: true,
                 badgeId: 'nav-alert-count',
-            },
-            {
-                id: 'reflorestamento',
-                href: '/pages/reflorestamento.html',
-                label: 'Reflorestamento',
-                icon: '<svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"></path></svg>',
-                show: true,
             },
             { group: 'Gestão', show: isGestorPlus },
             {
@@ -460,15 +460,32 @@ window.EcoMining = (() => {
         });
     }
 
+    function isAlertBadgeVisible() {
+        return localStorage.getItem('ecomining_show_alert_badge') !== '0';
+    }
+
+    function setAlertBadgeVisible(visible) {
+        localStorage.setItem('ecomining_show_alert_badge', visible ? '1' : '0');
+        atualizarBadgeAlertas();
+    }
+
     async function atualizarBadgeAlertas() {
+        const badge = document.getElementById('nav-alert-count');
+        if (!badge) return;
+
+        if (!isAlertBadgeVisible()) {
+            badge.style.display = 'none';
+            return;
+        }
+
         try {
-            const data = await apiFetch('/api/alertas');
-            const ativos = (data.alertas || []).filter((a) => ['Ativo', 'Em tratativa'].includes(a.status)).length;
-            const badge = document.getElementById('nav-alert-count');
-            if (badge) {
-                badge.textContent = String(ativos);
-                badge.style.display = ativos > 0 ? 'inline-block' : 'none';
-            }
+            const data = await apiFetch('/api/acoes');
+            const acoes = data.acoes || [];
+            const pendentes = acoes.filter((a) => a.status === 'Pendente').slice(0, 5).length;
+            const emCurso = acoes.filter((a) => a.status === 'Em curso').length;
+            const abertos = pendentes + emCurso;
+            badge.textContent = abertos > 99 ? '99+' : String(abertos);
+            badge.style.display = abertos > 0 ? 'inline-block' : 'none';
         } catch {
             // Ignora falha silenciosa
         }
@@ -540,10 +557,76 @@ window.EcoMining = (() => {
         return currentUser;
     }
 
+    function confirmar({ titulo = 'Confirmar exclusão', mensagem = 'Tem certeza que deseja continuar?', textoConfirmar = 'Excluir' } = {}) {
+        return new Promise((resolve) => {
+            let modal = document.getElementById('modal-confirm-ecomining');
+            if (!modal) {
+                modal = document.createElement('div');
+                modal.id = 'modal-confirm-ecomining';
+                modal.className = 'modal-backdrop';
+                modal.innerHTML = `
+                    <div class="modal-panel confirm-modal-panel" role="dialog" aria-modal="true" aria-labelledby="confirm-modal-title">
+                        <div class="modal-header">
+                            <h3 id="confirm-modal-title">Confirmar exclusão</h3>
+                            <button type="button" class="modal-close" id="confirm-modal-close" aria-label="Fechar">✕</button>
+                        </div>
+                        <div class="modal-body" style="gap:16px">
+                            <div style="display:flex;align-items:flex-start;gap:12px">
+                                <span class="confirm-modal-icon" aria-hidden="true">
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
+                                </span>
+                                <p id="confirm-modal-msg" style="margin:2px 0 0;font-size:13.5px;color:var(--verde-escuro);line-height:1.5"></p>
+                            </div>
+                            <div class="confirm-modal-actions">
+                                <button type="button" id="confirm-modal-cancel" class="btn btn-secondary btn-sm">Cancelar</button>
+                                <button type="button" id="confirm-modal-ok" class="btn btn-danger btn-sm">Excluir</button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                document.body.appendChild(modal);
+            }
+
+            const titleEl = document.getElementById('confirm-modal-title');
+            const msgEl = document.getElementById('confirm-modal-msg');
+            const okBtn = document.getElementById('confirm-modal-ok');
+            const cancelBtn = document.getElementById('confirm-modal-cancel');
+            const closeBtn = document.getElementById('confirm-modal-close');
+
+            titleEl.textContent = titulo;
+            msgEl.textContent = mensagem;
+            okBtn.textContent = textoConfirmar;
+            modal.classList.add('open');
+
+            const cleanup = (res) => {
+                modal.classList.remove('open');
+                okBtn.onclick = null;
+                cancelBtn.onclick = null;
+                closeBtn.onclick = null;
+                modal.onclick = null;
+                document.removeEventListener('keydown', onKey);
+                resolve(res);
+            };
+
+            const onKey = (e) => {
+                if (e.key === 'Escape') cleanup(false);
+            };
+
+            okBtn.onclick = () => cleanup(true);
+            cancelBtn.onclick = () => cleanup(false);
+            closeBtn.onclick = () => cleanup(false);
+            modal.onclick = (e) => {
+                if (e.target === modal) cleanup(false);
+            };
+            document.addEventListener('keydown', onKey);
+        });
+    }
+
     return {
         apiFetch,
         apiUpload,
         toast,
+        confirmar,
         escapeHtml,
         formatDateTime,
         formatNumber,
@@ -558,6 +641,9 @@ window.EcoMining = (() => {
         openModal,
         closeModal,
         initShell,
+        atualizarBadgeAlertas,
+        isAlertBadgeVisible,
+        setAlertBadgeVisible,
         atualizarCentralNotificacoes,
         getUser,
     };
