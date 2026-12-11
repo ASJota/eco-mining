@@ -17,6 +17,13 @@
             <header id="app-topbar" class="topbar"></header>
 
             <main class="page-content">
+                <div style="display:flex;justify-content:flex-end">
+                    <label style="display:inline-flex;align-items:center;gap:8px;background:var(--branco-card);border:1px solid var(--borda-tela);border-radius:9px;padding:6px 12px;font-size:12.5px;font-weight:500;color:var(--verde-escuro);cursor:pointer">
+                        <input id="chk-mostrar-contador-alertas" type="checkbox" style="accent-color:var(--verde-claro);cursor:pointer" />
+                        <span>Exibir contador de alertas no menu</span>
+                    </label>
+                </div>
+
                 <!-- Direto ao Quadro Kanban (Pendente | Em curso | Concluida) -->
                 <section id="sec-kanban" class="kanban-board">
                     <div class="kanban-col">
@@ -88,36 +95,33 @@
 
                 <div class="card">
                     <div class="card-header">
-                        <h4 class="card-title">Andamento & Diário de Bordo</h4>
+                        <h4 class="card-title">Status da Ação</h4>
                         <span id="inc-trava-aviso" style="font-size:11.5px;color:var(--warn-600);font-weight:600"></span>
                     </div>
                     <form id="form-status-acao" class="card-body" style="display:flex;flex-direction:column;gap:10px">
                         <input id="inc-acao-id" type="hidden" />
-                        <div class="grid-2" style="align-items:end">
-                            <div class="form-group">
+                        <div style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap">
+                            <div class="form-group" style="flex:1;min-width:220px">
                                 <label class="form-label">Ação</label>
                                 <select id="inc-operacao" class="form-control">
-                                    <option value="diario">Registrar nota no Diário de Bordo</option>
-                                    <option value="Em curso">Iniciar execução (Em curso)</option>
-                                    <option id="opt-concluir-acao" value="Concluida">Concluir tratativa (Concluída)</option>
-                                    <option value="Pendente">Voltar para Pendente</option>
+                                    <option value="diario">Registrar nota</option>
+                                    <option value="Em curso">Iniciar execução</option>
+                                    <option id="opt-concluir-acao" value="Concluida">Concluir tratativa</option>
+                                    <option value="Pendente">Reabrir</option>
                                 </select>
                             </div>
-                            <div class="form-group">
-                                <button type="submit" class="btn btn-primary">Salvar Registro</button>
-                            </div>
+                            <button type="submit" class="btn btn-primary">Salvar</button>
                         </div>
                         <div class="form-group">
                             <label class="form-label">Relato Técnico *</label>
-                            <textarea id="inc-comentario" class="form-control" required placeholder="Descreva a ação realizada..."></textarea>
+                            <textarea id="inc-comentario" class="form-control" rows="2" style="min-height:60px" required placeholder="Descreva a ação realizada..."></textarea>
                         </div>
                     </form>
                 </div>
 
                 <div id="box-gestor-acao" class="card" style="display:none">
                     <div class="card-header">
-                        <h4 class="card-title">Delegação & Homologação</h4>
-                        <button id="btn-validar-gestor" type="button" class="btn btn-primary btn-sm">✓ Homologar</button>
+                        <h4 class="card-title">Delegação</h4>
                     </div>
                     <form id="form-delegar-acao" class="card-body modal-delegar-grid">
                         <div class="form-group">
@@ -145,7 +149,7 @@
 
                 <div id="box-disparos-externos" class="card" style="display:none">
                     <div class="card-header">
-                        <h4 class="card-title">Disparos Externos Simulados</h4>
+                        <h4 class="card-title">Notificações</h4>
                     </div>
                     <div class="table-wrap">
                         <table class="data-table">
@@ -163,7 +167,7 @@
                 </div>
 
                 <div>
-                    <h4 style="margin:4px 0 10px;font-size:13px;font-weight:700;color:var(--verde-escuro)">Timeline Imutável</h4>
+                    <h4 style="margin:4px 0 10px;font-size:13px;font-weight:700;color:var(--verde-escuro)">Timeline</h4>
                     <div id="inc-timeline-list" class="timeline-list"></div>
                 </div>
             </div>

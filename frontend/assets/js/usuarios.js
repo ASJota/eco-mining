@@ -164,7 +164,12 @@
     }
 
     async function removerUsuario(id) {
-        if (!confirm('Confirma a exclusão definitiva deste usuário?')) return;
+        const ok = await EcoMining.confirmar({
+            titulo: 'Excluir usuário',
+            mensagem: 'Confirma a exclusão definitiva deste usuário?',
+            textoConfirmar: 'Excluir',
+        });
+        if (!ok) return;
         try {
             await EcoMining.apiFetch(`/api/admin/usuarios/${id}`, { method: 'DELETE' });
             EcoMining.toast('Usuário excluído.');

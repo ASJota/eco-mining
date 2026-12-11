@@ -12,6 +12,9 @@
         responsaveisCache = data.responsaveis || [];
 
         renderKanban(acoesCache);
+        if (typeof EcoMining.atualizarBadgeAlertas === 'function') {
+            EcoMining.atualizarBadgeAlertas();
+        }
 
         if (!urlAcaoAutoOpened) {
             urlAcaoAutoOpened = true;
@@ -25,7 +28,7 @@
 
     function renderKanban(acoes) {
         const grupos = {
-            Pendente: acoes.filter((a) => a.status === 'Pendente'),
+            Pendente: acoes.filter((a) => a.status === 'Pendente').slice(0, 5),
             'Em curso': acoes.filter((a) => a.status === 'Em curso'),
             Concluida: acoes.filter((a) => a.status === 'Concluida'),
         };
@@ -36,11 +39,10 @@
 
         const renderCards = (lista) => lista.map((ac) => `
             <article class="kanban-card" data-acao-id="${ac.id}">
-                <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
-                    <span style="font-size:11px;font-weight:700;color:var(--slate-500)">#${ac.id} • ${EcoMining.escapeHtml(ac.sensor_codigo || 'IoT')}</span>
+                <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">
+                    <strong style="font-size:13px;color:var(--verde-escuro);line-height:1.35">${EcoMining.escapeHtml(ac.titulo)}</strong>
                     ${EcoMining.badgeClassificacao(ac.prioridade)}
                 </div>
-                <strong style="font-size:13px;color:var(--verde-escuro)">${EcoMining.escapeHtml(ac.titulo)}</strong>
                 <div style="display:flex;gap:6px;flex-wrap:wrap;font-size:11px">
                     <span class="badge badge-neutral">Fotos: ${ac.qtd_evidencias || 0}</span>
                     <span class="badge ${ac.pendencias_checklist === 0 ? 'badge-normal' : 'badge-atencao'}">
@@ -80,13 +82,12 @@
         document.getElementById('inc-comentario').value = '';
 
         document.getElementById('inc-resumo-box').innerHTML = `
-            <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;margin-bottom:6px">
+            <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px">
                 <span><strong>Área:</strong> ${EcoMining.escapeHtml(ac.area_nome)}</span>
                 <span><strong>Responsável:</strong> ${EcoMining.escapeHtml(ac.responsavel_nome)}</span>
                 <span><strong>SLA:</strong> ${EcoMining.formatDateTime(ac.prazo_sla)}</span>
                 <span>${EcoMining.badgeStatusAcao(ac.status)} ${ac.validado_gestor ? `<span class="badge badge-concluida">Homologado por ${EcoMining.escapeHtml(ac.validado_por)}</span>` : ''}</span>
             </div>
-            <p style="margin:0;color:var(--slate-700)">${EcoMining.escapeHtml(ac.descricao)}</p>
         `;
 
         renderChecklistModal(ac.id, checklist);
@@ -99,13 +100,12 @@
             boxGestor.style.display = 'block';
             document.getElementById('inc-resp-select').innerHTML = responsaveisCache.map((u) => `
                 <option value="${u.id}" ${u.id === ac.responsavel_id ? 'selected' : ''}>
-                    ${EcoMining.escapeHtml(u.nome)} (${EcoMining.escapeHtml(u.perfil)})
+                    ${EcoMining.escapeHtml(u.nome)}
                 </option>
             `).join('');
             document.getElementById('inc-prioridade').value = ac.prioridade;
             const slaInput = document.getElementById('inc-prazo-sla');
             slaInput.value = ac.prazo_sla ? String(ac.prazo_sla).slice(0, 16).replace(' ', 'T') : '';
-            document.getElementById('btn-validar-gestor').disabled = ac.status !== 'Concluida' || ac.validado_gestor;
         } else {
             boxGestor.style.display = 'none';
         }
@@ -129,12 +129,11 @@
 
         optConcluir.disabled = !req.apto_conclusao;
         if (!req.apto_conclusao) {
-            optConcluir.textContent = 'Concluir (Exige checklist + foto)';
-            avisoEl.textContent = 'Checklist + ≥ 1 foto obrigatórios para concluir.';
-            avisoEl.style.color = 'var(--warn-600)';
+            optConcluir.textContent = 'Concluir tratativa';
+            avisoEl.textContent = '';
             selOp.value = statusAtual === 'Pendente' ? 'Em curso' : 'diario';
         } else {
-            optConcluir.textContent = 'Concluir tratativa (Concluída)';
+            optConcluir.textContent = 'Concluir tratativa';
             avisoEl.textContent = '✓ Apto para conclusão.';
             avisoEl.style.color = 'var(--verde-claro)';
             selOp.value = statusAtual === 'Em curso' ? 'Concluida' : (statusAtual === 'Pendente' ? 'Em curso' : 'diario');
@@ -179,9 +178,11 @@
     function renderEvidenciasModal(evidencias) {
         const grid = document.getElementById('inc-evidencias-grid');
         if (!evidencias.length) {
-            grid.innerHTML = '<p style="margin:0;font-size:11.5px;color:var(--slate-500);grid-column:1/-1">Nenhuma foto anexada.</p>';
+            grid.innerHTML = '';
+            grid.style.display = 'none';
             return;
         }
+        grid.style.display = '';
         grid.innerHTML = evidencias.map((ev) => `
             <a href="${EcoMining.escapeHtml(ev.caminho_url)}" target="_blank" rel="noopener" class="evidence-card">
                 <img src="${EcoMining.escapeHtml(ev.caminho_url)}" alt="${EcoMining.escapeHtml(ev.nome_original)}" />
@@ -200,14 +201,17 @@
             return;
         }
         box.style.display = 'block';
-        tbody.innerHTML = disparos.map((d) => `
+        tbody.innerHTML = disparos.map((d) => {
+            const statusLimpo = String(d.status_envio || 'Enviado').replace(/Simulado\s*\/?\s*/gi, '').trim() || 'Enviado';
+            return `
             <tr>
                 <td><span class="badge badge-info">${EcoMining.escapeHtml(d.canal)}</span></td>
                 <td><strong>${EcoMining.escapeHtml(d.destinatario)}</strong></td>
-                <td><span class="badge badge-normal">${EcoMining.escapeHtml(d.status_envio)}</span></td>
+                <td><span class="badge badge-normal">${EcoMining.escapeHtml(statusLimpo)}</span></td>
                 <td>${EcoMining.formatDateTime(d.criado_em)}</td>
             </tr>
-        `).join('');
+        `;
+        }).join('');
     }
 
     function renderTimelineItems(timeline) {
@@ -229,19 +233,30 @@
                 `;
             }
 
+            const isSistema = ev.autor_perfil === 'sistema' || ev.autor_nome === 'Motor IoT EcoMining';
+
             return `
                 <div class="timeline-item">
                     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px">
-                        <strong style="font-size:12px;color:var(--verde-escuro)">
-                            ${EcoMining.escapeHtml(ev.autor_nome)}
-                            <span class="badge badge-neutral" style="margin-left:4px">${EcoMining.escapeHtml(ev.autor_perfil)}</span>
-                        </strong>
+                        ${isSistema ? `
+                            <span style="font-size:11px;font-weight:700;color:var(--verde-claro)">
+                                ${EcoMining.escapeHtml(ev.tipo_evento)}
+                                ${ev.status_novo ? ` • ${EcoMining.escapeHtml(ev.status_novo)}` : ''}
+                            </span>
+                        ` : `
+                            <strong style="font-size:12px;color:var(--verde-escuro)">
+                                ${EcoMining.escapeHtml(ev.autor_nome)}
+                                <span class="badge badge-neutral" style="margin-left:4px">${EcoMining.escapeHtml(ev.autor_perfil)}</span>
+                            </strong>
+                        `}
                         <span style="font-size:11px;color:var(--slate-500)">${EcoMining.formatDateTime(ev.registrado_em)}</span>
                     </div>
-                    <div style="font-size:11px;font-weight:700;color:var(--verde-claro);margin-bottom:4px">
-                        ${EcoMining.escapeHtml(ev.tipo_evento)}
-                        ${ev.status_novo ? ` • ${EcoMining.escapeHtml(ev.status_novo)}` : ''}
-                    </div>
+                    ${isSistema ? '' : `
+                        <div style="font-size:11px;font-weight:700;color:var(--verde-claro);margin-bottom:4px">
+                            ${EcoMining.escapeHtml(ev.tipo_evento)}
+                            ${ev.status_novo ? ` • ${EcoMining.escapeHtml(ev.status_novo)}` : ''}
+                        </div>
+                    `}
                     <p style="margin:0;font-size:12px;color:var(--slate-700);line-height:1.45;white-space:pre-line">${EcoMining.escapeHtml(comentarioRaw)}</p>
                     ${fotoPreviewHtml}
                 </div>
@@ -250,6 +265,13 @@
     }
 
     document.addEventListener('DOMContentLoaded', () => {
+        const chkContador = document.getElementById('chk-mostrar-contador-alertas');
+        if (chkContador) {
+            chkContador.checked = EcoMining.isAlertBadgeVisible();
+            chkContador.addEventListener('change', () => {
+                EcoMining.setAlertBadgeVisible(chkContador.checked);
+            });
+        }
         document.getElementById('form-upload-evidencia').addEventListener('submit', async (e) => {
             e.preventDefault();
             const id = Number(document.getElementById('inc-acao-id').value);
@@ -309,21 +331,6 @@
                     },
                 });
                 EcoMining.toast('Delegação salva!');
-                await carregarPainel();
-                await abrirModalIncidente(id);
-            } catch (err) {
-                EcoMining.toast(err.message, 'erro');
-            }
-        });
-
-        document.getElementById('btn-validar-gestor').addEventListener('click', async () => {
-            const id = Number(document.getElementById('inc-acao-id').value);
-            try {
-                await EcoMining.apiFetch(`/api/acoes/${id}/validar`, {
-                    method: 'POST',
-                    body: { comentario: 'Homologado pela gestão ambiental.' },
-                });
-                EcoMining.toast('Ação homologada!');
                 await carregarPainel();
                 await abrirModalIncidente(id);
             } catch (err) {
