@@ -72,14 +72,83 @@
 
         const bordaUrbana = (payloadAtual.areas || []).find((a) => a.tipo === 'borda_urbana');
 
+        const polyArea = (pts) => {
+            if (!pts || pts.length < 3) return 0;
+            let sum = 0;
+            for (let i = 0; i < pts.length; i++) {
+                const p1 = pts[i];
+                const p2 = pts[(i + 1) % pts.length];
+                sum += (p1[0] * p2[1]) - (p2[0] * p1[1]);
+            }
+            return Math.abs(sum) / 2;
+        };
+
+        const clipLeft = (pts, maxX) => {
+            if (!pts || pts.length < 3) return [];
+            const out = [];
+            for (let i = 0; i < pts.length; i++) {
+                const a = pts[i];
+                const b = pts[(i + 1) % pts.length];
+                const aIn = a[0] <= maxX;
+                const bIn = b[0] <= maxX;
+                const intersect = () => {
+                    const dx = b[0] - a[0];
+                    if (Math.abs(dx) < 1e-12) return [maxX, a[1]];
+                    const t = (maxX - a[0]) / dx;
+                    return [maxX, a[1] + t * (b[1] - a[1])];
+                };
+                if (aIn && bIn) {
+                    out.push(b);
+                } else if (aIn && !bIn) {
+                    out.push(intersect());
+                } else if (!aIn && bIn) {
+                    out.push(intersect(), b);
+                }
+            }
+            return out;
+        };
+
+        const recortarGeojsonFracao = (geojson, pct) => {
+            const frac = Math.min(1, Math.max(0, Number(pct || 0) / 100));
+            if (frac <= 0) return null;
+            if (frac >= 0.999) return geojson;
+            const ringRaw = geojson && geojson.type === 'Polygon' && Array.isArray(geojson.coordinates?.[0])
+                ? geojson.coordinates[0]
+                : null;
+            if (!ringRaw || ringRaw.length < 3) return null;
+            const ring = ringRaw.slice();
+            if (ring.length > 1) {
+                const f = ring[0];
+                const l = ring[ring.length - 1];
+                if (f[0] === l[0] && f[1] === l[1]) ring.pop();
+            }
+            const total = polyArea(ring);
+            if (total <= 0) return null;
+            const target = total * frac;
+            let lo = Math.min(...ring.map((p) => p[0]));
+            let hi = Math.max(...ring.map((p) => p[0]));
+            let best = [];
+            for (let iter = 0; iter < 24; iter++) {
+                const mid = (lo + hi) / 2;
+                const clipped = clipLeft(ring, mid);
+                const area = polyArea(clipped);
+                best = clipped;
+                if (area < target) lo = mid;
+                else hi = mid;
+            }
+            if (best.length < 3) return null;
+            best.push(best[0]);
+            return { type: 'Polygon', coordinates: [best] };
+        };
+
         const estiloArea = (tipo) => {
             switch (tipo) {
                 case 'reserva':
-                    return { color: '#14785F', weight: 2.6, fillColor: '#14785F', fillOpacity: 0.24 };
+                    return { color: '#14785F', weight: 2.6, fillColor: '#14785F', fillOpacity: 0.26 };
                 case 'desativada':
-                    return { color: '#d97706', weight: 2.4, dashArray: '7 5', fillColor: '#f59e0b', fillOpacity: 0.22 };
+                    return { color: '#d97706', weight: 2.4, dashArray: '7 5', fillColor: '#f59e0b', fillOpacity: 0.28 };
                 case 'operacional':
-                    return { color: '#143732', weight: 2.8, fillColor: '#143732', fillOpacity: 0.26 };
+                    return { color: '#38bdf8', weight: 2.8, fillColor: '#0ea5e9', fillOpacity: 0.34 };
                 case 'borda_urbana':
                     return { color: '#2563eb', weight: 2.2, dashArray: '5 5', fillColor: '#3b82f6', fillOpacity: 0.14 };
                 default:
@@ -92,9 +161,13 @@
         areas.forEach((a) => {
             if (!a.geojson || a.tipo === 'borda_urbana') return;
             const baseStyle = estiloArea(a.tipo);
-            const refInfo = a.tipo === 'desativada'
-                ? `<br>Reflorestado: <b>${EcoMining.formatNumber(a.percentual_reflorestado, 1)}%</b>`
+            const temRef = a.tipo === 'desativada' || Number(a.area_plantada_ha || 0) > 0;
+            const refInfo = temRef
+                ? `<br>Reflorestado: <b>${EcoMining.formatNumber(a.percentual_reflorestado, 1)}%</b> (${EcoMining.formatNumber(a.area_plantada_ha, 2)} ha / ${EcoMining.formatNumber(a.area_total_ha, 2)} ha)`
                 : '';
+            const tooltipTxt = temRef
+                ? `${EcoMining.escapeHtml(a.nome)} • ${EcoMining.formatNumber(a.percentual_reflorestado, 1)}% reflorestado`
+                : EcoMining.escapeHtml(a.nome);
 
             const geoLayer = L.geoJSON(a.geojson, {
                 style: baseStyle,
@@ -103,7 +176,7 @@
                     lyr.on('mouseout', () => lyr.setStyle(baseStyle));
                 },
             })
-                .bindTooltip(EcoMining.escapeHtml(a.nome), { sticky: true, direction: 'top' })
+                .bindTooltip(tooltipTxt, { sticky: true, direction: 'top' })
                 .bindPopup(`
                     <div style="min-width:190px;font-family:Inter,sans-serif">
                         <strong style="color:#143732;font-size:13px">${EcoMining.escapeHtml(a.nome)}</strong>
@@ -112,6 +185,16 @@
                     </div>
                 `)
                 .addTo(layerGroup);
+
+            if (a.tipo === 'desativada' && Number(a.percentual_reflorestado || 0) > 0) {
+                const parteVerde = recortarGeojsonFracao(a.geojson, a.percentual_reflorestado);
+                if (parteVerde) {
+                    L.geoJSON(parteVerde, {
+                        style: { color: '#059669', weight: 2, fillColor: '#10b981', fillOpacity: 0.48 },
+                        interactive: false,
+                    }).addTo(layerGroup);
+                }
+            }
 
             if (selectedAreaId && String(a.id) === String(selectedAreaId)) {
                 map.fitBounds(geoLayer.getBounds(), { padding: [45, 45], maxZoom: 15 });
@@ -232,7 +315,7 @@
 
         const online = sensores.filter((s) => s.status_operacional === 'Online').length;
         const pctOnline = sensores.length > 0 ? Math.round((online / sensores.length) * 100) : 0;
-        const desativadas = areas.filter((a) => a.tipo === 'desativada');
+        const desativadas = areas.filter((a) => a.tipo === 'desativada' || Number(a.area_plantada_ha || 0) > 0);
         const totalHa = desativadas.reduce((acc, a) => acc + Number(a.area_total_ha || 0), 0);
         const plantadoHa = desativadas.reduce((acc, a) => acc + Number(a.area_plantada_ha || 0), 0);
         const pctRef = totalHa > 0 ? Math.min(100, (plantadoHa / totalHa) * 100) : 0;
