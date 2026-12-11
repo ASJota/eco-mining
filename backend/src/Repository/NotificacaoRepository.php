@@ -40,11 +40,6 @@ final class NotificacaoRepository
         return (int) $stmt->fetchColumn();
     }
 
-    /**
-     * Lista notificacoes internas destinadas ao usuario logado ou ao seu perfil RBAC.
-     *
-     * @return array{nao_lidas: int, itens: array<int, array<string, mixed>>}
-     */
     public function listarInternasParaUsuario(int $usuarioId, string $perfil, int $limit = 25): array
     {
         $safeLimit = max(5, min(100, $limit));
@@ -130,11 +125,6 @@ final class NotificacaoRepository
         return $stmt->rowCount();
     }
 
-    /**
-     * Lista logs de simulacao de disparo externo (EMAIL, WHATSAPP, WEBHOOK) para timeline e auditoria.
-     *
-     * @return array<int, array<string, mixed>>
-     */
     public function listarDisparosExternos(?int $alertaId = null, int $limit = 80): array
     {
         $safeLimit = max(5, min(300, $limit));

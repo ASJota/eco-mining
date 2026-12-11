@@ -67,7 +67,20 @@ final class SensorController
     {
         $admin = $this->authService->exigirPerfis([Usuario::PERFIL_ADMIN]);
         $body = HttpResponse::readJsonBody();
-        $this->validarPayloadSensor($body, true);
+        $this->validarPayloadSensor($body);
+
+        if (trim((string) ($body['codigo'] ?? '')) === '') {
+            $prefixos = [
+                Sensor::TIPO_TURBIDEZ => 'HID',
+                Sensor::TIPO_QUALIDADE_AR => 'AIR',
+                Sensor::TIPO_RUIDO => 'NOI',
+                Sensor::TIPO_FOCO_TERMICO => 'THM',
+            ];
+            $pref = $prefixos[$body['tipo_sensor']] ?? 'SNS';
+            $body['codigo'] = sprintf('SNS-%s-%04d', $pref, random_int(100, 9999));
+        }
+        $body['status_operacional'] = 'Online';
+        $body['bateria_pct'] = 100.0;
 
         $id = $this->sensorRepo->criar($body);
         $this->auditoriaRepo->registrar(
@@ -87,11 +100,15 @@ final class SensorController
     {
         $admin = $this->authService->exigirPerfis([Usuario::PERFIL_ADMIN]);
         $body = HttpResponse::readJsonBody();
-        $this->validarPayloadSensor($body, false);
+        $this->validarPayloadSensor($body);
 
-        if ($this->sensorRepo->buscarPorId($id) === null) {
+        $sensor = $this->sensorRepo->buscarPorId($id);
+        if ($sensor === null) {
             HttpResponse::error('Sensor não encontrado.', 404);
         }
+
+        $body['status_operacional'] = $body['status_operacional'] ?? $sensor->getStatusOperacional();
+        $body['bateria_pct'] = $body['bateria_pct'] ?? $sensor->getBateriaPct();
 
         $this->sensorRepo->atualizar($id, $body);
         $this->auditoriaRepo->registrar(
@@ -100,11 +117,69 @@ final class SensorController
             (string) $admin['perfil'],
             'IOT_SENSORES',
             'ATUALIZAR_SENSOR',
-            ['sensor_id' => $id, 'status' => $body['status_operacional'] ?? 'Online'],
+            ['sensor_id' => $id, 'status' => $body['status_operacional']],
             HttpResponse::clientIp()
         );
 
         HttpResponse::json(['mensagem' => 'Sensor virtual atualizado com sucesso.']);
+    }
+
+    public function listarManutencoes(int $id): never
+    {
+        $this->authService->exigirAutenticacao();
+        if ($this->sensorRepo->buscarPorId($id) === null) {
+            HttpResponse::error('Sensor não encontrado.', 404);
+        }
+
+        $logs = $this->auditoriaRepo->listar('IOT_SENSORES', null, 200);
+        $timeline = array_values(array_filter(
+            $logs,
+            static fn (array $log): bool => (int) ($log['detalhes']['sensor_id'] ?? 0) === $id
+                && in_array($log['acao'], ['MANUTENCAO_SENSOR', 'REATIVAR_SENSOR'], true)
+        ));
+
+        HttpResponse::json(['timeline' => $timeline]);
+    }
+
+    public function alterarStatus(int $id): never
+    {
+        $usuario = $this->authService->exigirAutenticacao();
+        $sensor = $this->sensorRepo->buscarPorId($id);
+        if ($sensor === null) {
+            HttpResponse::error('Sensor não encontrado.', 404);
+        }
+
+        $body = HttpResponse::readJsonBody();
+        $status = (string) ($body['status_operacional'] ?? '');
+        $motivo = trim((string) ($body['motivo'] ?? ''));
+
+        if (!in_array($status, [Sensor::STATUS_ONLINE, Sensor::STATUS_MANUTENCAO], true)) {
+            throw new InvalidArgumentException('Status operacional inválido para alteração manual.');
+        }
+        if ($status === Sensor::STATUS_MANUTENCAO && $motivo === '') {
+            throw new InvalidArgumentException('Informe o motivo para colocar o sensor em manutenção.');
+        }
+
+        $this->sensorRepo->atualizarStatus($id, $status);
+        $this->auditoriaRepo->registrar(
+            (int) $usuario['id'],
+            (string) $usuario['nome'],
+            (string) $usuario['perfil'],
+            'IOT_SENSORES',
+            $status === Sensor::STATUS_MANUTENCAO ? 'MANUTENCAO_SENSOR' : 'REATIVAR_SENSOR',
+            [
+                'sensor_id' => $id,
+                'status' => $status,
+                'motivo' => $motivo !== '' ? $motivo : 'Sensor reativado para operação normal.',
+            ],
+            HttpResponse::clientIp()
+        );
+
+        HttpResponse::json([
+            'mensagem' => $status === Sensor::STATUS_MANUTENCAO
+                ? 'Sensor colocado em manutenção.'
+                : 'Sensor reativado para operação.',
+        ]);
     }
 
     public function remover(int $id): never
@@ -129,11 +204,8 @@ final class SensorController
         HttpResponse::json(['mensagem' => 'Sensor removido do parque IoT.']);
     }
 
-    private function validarPayloadSensor(array $body, bool $exigirCodigo): void
+    private function validarPayloadSensor(array $body): void
     {
-        if ($exigirCodigo && trim((string) ($body['codigo'] ?? '')) === '') {
-            throw new InvalidArgumentException('O código identificador do sensor é obrigatório (ex: SNS-HID-105).');
-        }
         if (trim((string) ($body['nome'] ?? '')) === '') {
             throw new InvalidArgumentException('O nome do sensor é obrigatório.');
         }

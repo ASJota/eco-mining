@@ -7,20 +7,12 @@ namespace EcoMining\Service;
 use EcoMining\Domain\Sensor;
 use EcoMining\Repository\NotificacaoRepository;
 
-/**
- * Servico Central de Notificacoes Internas (Sino Web) e Simulacao de Disparo Externo
- * (E-mail, WhatsApp e Webhook) para Alertas Criticos e Delegacoes de SLA.
- */
 final class NotificacaoService
 {
     public function __construct(private NotificacaoRepository $notificacaoRepo)
     {
     }
 
-    /**
-     * Registra notificacao interna no sino e, caso seja nivel 'Alerta' (critico),
-     * simula o disparo externo multicanal (E-mail, WhatsApp e Webhook).
-     */
     public function processarDisparoIncidente(
         int $alertaId,
         int $acaoId,
@@ -33,7 +25,7 @@ final class NotificacaoService
         int $slaHoras,
         ?float $distanciaBordaM = null
     ): void {
-        // 1. Notificacao interna para o sino global (tecnico designado + gestao)
+
         $this->notificacaoRepo->registrar([
             'alerta_id' => $alertaId,
             'acao_id' => $acaoId,
@@ -53,7 +45,6 @@ final class NotificacaoService
             'lida' => false,
         ]);
 
-        // 2. Simulacao de Disparo Externo obrigatoria para nivel 'Alerta' (critico)
         if ($nivel !== 'Alerta') {
             return;
         }
@@ -71,7 +62,6 @@ final class NotificacaoService
             'timestamp' => date('c'),
         ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: '{}';
 
-        // Canal 1: E-mail Gerencial
         $this->notificacaoRepo->registrar([
             'alerta_id' => $alertaId,
             'acao_id' => $acaoId,
@@ -85,7 +75,6 @@ final class NotificacaoService
             'lida' => true,
         ]);
 
-        // Canal 2: WhatsApp Brigada / Plantao de Campo
         $destinoWhats = $sensor->getTipoSensor() === 'temperatura_foco'
             ? '+55-94-99199-0193 (Brigada Florestal Carajás)'
             : '+55-94-99100-2040 (Plantão Ambiental Campo)';
@@ -115,7 +104,6 @@ final class NotificacaoService
             'lida' => true,
         ]);
 
-        // Canal 3: Webhook Integracao Externa
         $this->notificacaoRepo->registrar([
             'alerta_id' => $alertaId,
             'acao_id' => $acaoId,

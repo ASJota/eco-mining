@@ -97,7 +97,6 @@ final class LimiteController
 
         $this->limiteRepo->atualizar($id, $ideal, (float) $atencao, (float) $alerta, $slaAtencao, $slaAlerta);
 
-        // Recalcula o IQA de todas as areas com base nos novos parametros
         foreach ($this->areaRepo->listar() as $area) {
             if ($area->getId() !== null) {
                 $this->classificador->recalcularIqaArea($area->getId());

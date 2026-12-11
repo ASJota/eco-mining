@@ -84,9 +84,6 @@ final class AlertaAcaoController
         ]);
     }
 
-    /**
-     * POST /api/acoes/{id}/status — Tecnico, Gestor ou Admin avanca o status com registro no diario de bordo.
-     */
     public function atualizarStatus(int $acaoId): never
     {
         $user = $this->authService->exigirAutenticacao();
@@ -107,7 +104,6 @@ final class AlertaAcaoController
             throw new InvalidArgumentException('Informe uma anotação técnica no diário de bordo para registrar a mudança de status.');
         }
 
-        // Regra de Negocio: Bloqueia transicao para Concluida sem 100% do checklist + ao menos 1 evidencia fotografica
         if ($novoStatus === 'Concluida') {
             $tipoFallback = (string) ($acao['tipo_sensor'] ?? 'turbidez');
             $req = $this->acaoRepo->resumoRequisitosConclusao($acaoId, $tipoFallback);
@@ -136,7 +132,7 @@ final class AlertaAcaoController
 
         $this->pdo->beginTransaction();
         try {
-            // Se um tecnico aceita uma tarefa pendente, assume a responsabilidade operacional caso deseje
+
             $assumirResp = ($novoStatus === 'Em curso' && $user['perfil'] === Usuario::PERFIL_TECNICO);
             $this->acaoRepo->atualizarStatus(
                 $acaoId,
@@ -186,9 +182,6 @@ final class AlertaAcaoController
         ]);
     }
 
-    /**
-     * POST /api/acoes/{id}/diario — Adiciona entrada imutavel no diario de bordo sem mudar o status.
-     */
     public function adicionarDiario(int $acaoId): never
     {
         $user = $this->authService->exigirAutenticacao();
@@ -221,9 +214,6 @@ final class AlertaAcaoController
         ], 201);
     }
 
-    /**
-     * POST /api/acoes/{id}/delegar — Gestor/Admin delega responsavel, prioridade e prazo SLA.
-     */
     public function delegar(int $acaoId): never
     {
         $gestor = $this->authService->exigirPerfis([Usuario::PERFIL_GESTOR, Usuario::PERFIL_ADMIN]);
@@ -301,9 +291,6 @@ final class AlertaAcaoController
         ]);
     }
 
-    /**
-     * POST /api/acoes/{id}/validar — Gestor/Admin homologa a eficacia de uma acao concluida.
-     */
     public function validar(int $acaoId): never
     {
         $gestor = $this->authService->exigirPerfis([Usuario::PERFIL_GESTOR, Usuario::PERFIL_ADMIN]);
@@ -347,9 +334,6 @@ final class AlertaAcaoController
         ]);
     }
 
-    /**
-     * POST /api/acoes/{id}/checklist — Marca ou desmarca item do checklist dinamico.
-     */
     public function atualizarChecklist(int $acaoId): never
     {
         $user = $this->authService->exigirAutenticacao();
@@ -381,9 +365,6 @@ final class AlertaAcaoController
         ]);
     }
 
-    /**
-     * POST /api/acoes/{id}/evidencias — Upload seguro de evidencia fotografica (jpg/png/webp, max 5MB).
-     */
     public function uploadEvidencia(int $acaoId): never
     {
         $user = $this->authService->exigirAutenticacao();
@@ -401,7 +382,7 @@ final class AlertaAcaoController
             throw new InvalidArgumentException('Falha na transmissão do arquivo de imagem (código ' . (int) ($file['error'] ?? -1) . ').');
         }
 
-        $maxBytes = 5 * 1024 * 1024; // 5 MB
+        $maxBytes = 5 * 1024 * 1024;
         $tamanho = (int) ($file['size'] ?? 0);
         if ($tamanho <= 0 || $tamanho > $maxBytes) {
             throw new InvalidArgumentException('A evidência fotográfica deve ter tamanho entre 1 KB e 5 MB.');
@@ -503,9 +484,6 @@ final class AlertaAcaoController
         ], 201);
     }
 
-    /**
-     * GET /api/notificacoes — Lista notificacoes internas do sino para o usuario autenticado.
-     */
     public function listarNotificacoes(): never
     {
         $user = $this->authService->exigirAutenticacao();
@@ -522,9 +500,6 @@ final class AlertaAcaoController
         HttpResponse::json($dados);
     }
 
-    /**
-     * POST /api/notificacoes/ler — Marca uma ou todas as notificacoes do sino como lidas.
-     */
     public function marcarNotificacoesLidas(): never
     {
         $user = $this->authService->exigirAutenticacao();

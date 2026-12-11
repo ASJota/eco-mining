@@ -13,9 +13,6 @@ final class AreaRepository
     {
     }
 
-    /**
-     * @return Area[]
-     */
     public function listar(?string $tipo = null, ?string $busca = null): array
     {
         $conds = [];

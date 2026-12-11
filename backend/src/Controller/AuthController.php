@@ -19,6 +19,7 @@ final class AuthController
         HttpResponse::json([
             'autenticado' => $usuario !== null,
             'usuario' => $usuario,
+            'csrf_token' => $usuario !== null ? AuthService::obterCsrfToken() : null,
             'rota_inicial' => $usuario !== null
                 ? AuthService::rotaInicialPorPerfil((string) $usuario['perfil'])
                 : '/pages/login.html',
@@ -37,6 +38,7 @@ final class AuthController
             'mensagem' => 'Autenticação realizada com sucesso.',
             'autenticado' => true,
             'usuario' => $usuario,
+            'csrf_token' => AuthService::obterCsrfToken(),
             'redirect' => AuthService::rotaInicialPorPerfil((string) $usuario['perfil']),
         ]);
     }

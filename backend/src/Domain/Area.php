@@ -4,9 +4,6 @@ declare(strict_types=1);
 
 namespace EcoMining\Domain;
 
-/**
- * Entidade de Dominio: Area Monitorada (Lavra, Desativada, Reserva, Ponto de Coleta, Borda Urbana).
- */
 final class Area
 {
     public const TIPOS_VALIDOS = ['operacional', 'desativada', 'reserva', 'ponto_coleta', 'borda_urbana'];

@@ -43,7 +43,6 @@ final class DashboardController
         $areasObj = $this->areaRepo->listar();
         $areas = array_map(static fn (Area $a): array => $a->toArray(), $areasObj);
 
-        // Calcula IQA global ponderado e progresso de reflorestamento em areas desativadas
         $somaIqa = 0.0;
         $totalDesativadaHa = 0.0;
         $totalPlantadaDesativadaHa = 0.0;
@@ -61,7 +60,6 @@ final class DashboardController
             ? round(min(100.0, ($totalPlantadaDesativadaHa / $totalDesativadaHa) * 100.0), 2)
             : 0.0;
 
-        // Sensores enriquecidos com distancia ate borda urbana e geofencing
         $sensoresObj = $this->sensorRepo->listar();
         $areasById = [];
         foreach ($areasObj as $ao) {
@@ -107,15 +105,42 @@ final class DashboardController
 
         $acoes = $this->acaoRepo->listar();
         $acoesAbertas = 0;
+        $acoesConcluidas = 0;
+        $acoesPendentes = 0;
+        $acoesEmCurso = 0;
         $acoesSlaVencido = 0;
+        $somaMttrHoras = 0.0;
+        $qtdMttr = 0;
+
         foreach ($acoes as $ac) {
-            if (in_array($ac['status'], ['Pendente', 'Em curso'], true)) {
+            if ($ac['status'] === 'Concluida') {
+                $acoesConcluidas++;
+                if (!empty($ac['criado_em']) && !empty($ac['concluido_em'])) {
+                    $iniTs = strtotime((string) $ac['criado_em']);
+                    $fimTs = strtotime((string) $ac['concluido_em']);
+                    if ($iniTs && $fimTs && $fimTs >= $iniTs) {
+                        $somaMttrHoras += ($fimTs - $iniTs) / 3600.0;
+                        $qtdMttr++;
+                    }
+                }
+            } else {
                 $acoesAbertas++;
+                if ($ac['status'] === 'Pendente') {
+                    $acoesPendentes++;
+                } elseif ($ac['status'] === 'Em curso') {
+                    $acoesEmCurso++;
+                }
                 if (!empty($ac['sla_vencido'])) {
                     $acoesSlaVencido++;
                 }
             }
         }
+
+        $totalAcoes = count($acoes);
+        $slaCumpridoPct = $totalAcoes > 0
+            ? round((($totalAcoes - $acoesSlaVencido) / $totalAcoes) * 100.0, 1)
+            : 100.0;
+        $mttrHoras = $qtdMttr > 0 ? round($somaMttrHoras / $qtdMttr, 1) : null;
 
         $limites = $this->limiteRepo->listarTodos();
         $series = [];
@@ -133,7 +158,12 @@ final class DashboardController
                 'sensores_offline' => $offline,
                 'alertas_ativos' => count($alertasAtivos),
                 'acoes_abertas' => $acoesAbertas,
+                'acoes_concluidas' => $acoesConcluidas,
+                'acoes_pendentes' => $acoesPendentes,
+                'acoes_em_curso' => $acoesEmCurso,
                 'acoes_sla_vencido' => $acoesSlaVencido,
+                'sla_cumprido_pct' => $slaCumpridoPct,
+                'mttr_horas' => $mttrHoras,
                 'area_reflorestada_pct' => $reflorestamentoPct,
                 'total_plantado_ha' => round($totalPlantadaDesativadaHa, 2),
                 'total_desativada_ha' => round($totalDesativadaHa, 2),
@@ -144,17 +174,13 @@ final class DashboardController
             'limites' => $limites,
             'series_temporais' => $series,
             'alertas_ativos' => array_slice($alertasAtivos, 0, 12),
+            'acoes_recentes' => array_slice($acoes, 0, 8),
+            'vistorias_recentes' => $this->talhaoRepo->listarVistorias(null, 8),
             'ultimas_leituras' => $this->leituraRepo->listarFiltrado([], 15),
             'servidor_hora' => date('c'),
         ]);
     }
 
-    /**
-     * GET /api/dashboard/comparativo?areas=1,2,4
-     * Regra RBAC Estrita:
-     * - Gestor/Admin: permite multiplas areas lado a lado + metricas de desempenho e MTTR da equipe.
-     * - Tecnico: permite apenas 1 area isolada para consulta operacional (bloqueia comparativo multi-area e oculta MTTR).
-     */
     public function comparativoAreas(): never
     {
         $user = $this->authService->exigirAutenticacao();
@@ -243,7 +269,6 @@ final class DashboardController
                     $mttrHoras = $mRow && $mRow['mttr_h'] !== null ? round((float) $mRow['mttr_h'], 2) : 0.0;
                 }
 
-                // Curva de evolucao do IQA nas ultimas 6 janelas de 4h baseada nos desvios registrados
                 $stmtHist = $this->pdo->prepare(
                     "SELECT
                         WIDTH_BUCKET(EXTRACT(EPOCH FROM (NOW() - lido_em)), 0, 86400, 5) AS faixa,

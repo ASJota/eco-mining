@@ -1,6 +1,3 @@
-/**
- * EcoMining IoT — Alertas & Acoes Enxuto (Quadro Kanban Direto + Checklist + Evidencias + Timeline)
- */
 (() => {
     let acoesCache = [];
     let responsaveisCache = [];
@@ -28,7 +25,9 @@
 
     function renderKanban(acoes) {
         const grupos = {
-            Pendente: acoes.filter((a) => a.status === 'Pendente').slice(0, 5),
+            Pendente: acoes
+                .filter((a) => a.status === 'Pendente')
+                .sort((a, b) => Number(b.id) - Number(a.id)),
             'Em curso': acoes.filter((a) => a.status === 'Em curso'),
             Concluida: acoes.filter((a) => a.status === 'Concluida'),
         };
@@ -43,11 +42,12 @@
                     <strong style="font-size:13px;color:var(--verde-escuro);line-height:1.35">${EcoMining.escapeHtml(ac.titulo)}</strong>
                     ${EcoMining.badgeClassificacao(ac.prioridade)}
                 </div>
-                <div style="display:flex;gap:6px;flex-wrap:wrap;font-size:11px">
+                <div style="display:flex;gap:6px;flex-wrap:wrap;font-size:11px;align-items:center">
                     <span class="badge badge-neutral">Fotos: ${ac.qtd_evidencias || 0}</span>
                     <span class="badge ${ac.pendencias_checklist === 0 ? 'badge-normal' : 'badge-atencao'}">
                         ${ac.pendencias_checklist === 0 ? 'Checklist OK' : `${ac.pendencias_checklist} pend.`}
                     </span>
+                    <span style="margin-left:auto;font-size:10.5px;color:var(--slate-500)">#${ac.id} • ${EcoMining.formatDateTime(ac.criado_em)}</span>
                 </div>
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:2px;padding-top:8px;border-top:1px solid var(--borda-tela)">
                     <span style="font-size:11px;color:var(--slate-600)">${EcoMining.escapeHtml(ac.responsavel_nome)}</span>
@@ -195,23 +195,27 @@
 
     function renderDisparosExternos(disparos) {
         const box = document.getElementById('box-disparos-externos');
-        const tbody = document.getElementById('tbody-inc-disparos');
         if (!disparos.length) {
             box.style.display = 'none';
             return;
         }
         box.style.display = 'block';
-        tbody.innerHTML = disparos.map((d) => {
-            const statusLimpo = String(d.status_envio || 'Enviado').replace(/Simulado\s*\/?\s*/gi, '').trim() || 'Enviado';
-            return `
-            <tr>
-                <td><span class="badge badge-info">${EcoMining.escapeHtml(d.canal)}</span></td>
-                <td><strong>${EcoMining.escapeHtml(d.destinatario)}</strong></td>
-                <td><span class="badge badge-normal">${EcoMining.escapeHtml(statusLimpo)}</span></td>
-                <td>${EcoMining.formatDateTime(d.criado_em)}</td>
-            </tr>
-        `;
-        }).join('');
+        EcoMining.paginarTabela({
+            tbodyId: 'tbody-inc-disparos',
+            itens: disparos,
+            perPage: 10,
+            renderLinha: (d) => {
+                const statusLimpo = String(d.status_envio || 'Enviado').replace(/Simulado\s*\/?\s*/gi, '').trim() || 'Enviado';
+                return `
+                <tr>
+                    <td><span class="badge badge-info">${EcoMining.escapeHtml(d.canal)}</span></td>
+                    <td><strong>${EcoMining.escapeHtml(d.destinatario)}</strong></td>
+                    <td><span class="badge badge-normal">${EcoMining.escapeHtml(statusLimpo)}</span></td>
+                    <td>${EcoMining.formatDateTime(d.criado_em)}</td>
+                </tr>
+            `;
+            },
+        });
     }
 
     function renderTimelineItems(timeline) {

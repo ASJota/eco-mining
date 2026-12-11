@@ -4,9 +4,6 @@ declare(strict_types=1);
 
 namespace EcoMining\Config;
 
-/**
- * Autoloader PSR-4 nativo para o namespace EcoMining\ -> backend/src/
- */
 final class Autoloader
 {
     private static bool $registered = false;

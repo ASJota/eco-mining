@@ -12,7 +12,7 @@
 <body>
     <div class="login-shell">
         <div class="login-split-frame">
-            <!-- Coluna Esquerda: Autenticacao Limpa -->
+
             <section class="login-left-col">
                 <div class="login-brand-bar">
                     <div class="login-brand-logo">
@@ -63,55 +63,32 @@
                         <button id="btn-submit-login" type="submit" class="btn btn-primary login-submit-btn">
                             Entrar
                         </button>
-
-                        <div class="login-divider">Ou acesse com perfil de demonstração</div>
-
-                        <div class="demo-grid">
-                            <button type="button" class="demo-card-btn" data-email="tecnico@ecomining.com.br">
-                                <strong style="font-size:12px;color:var(--verde-escuro)">Técnico</strong>
-                                <span style="font-size:10.5px;color:var(--slate-500)">Campo & SLA</span>
-                            </button>
-                            <button type="button" class="demo-card-btn" data-email="gestor@ecomining.com.br">
-                                <strong style="font-size:12px;color:var(--verde-escuro)">Gestor</strong>
-                                <span style="font-size:10.5px;color:var(--slate-500)">Áreas & MTTR</span>
-                            </button>
-                            <button type="button" class="demo-card-btn" data-email="admin@ecomining.com.br">
-                                <strong style="font-size:12px;color:var(--verde-claro)">Admin</strong>
-                                <span style="font-size:10.5px;color:var(--slate-500)">Simulador IoT</span>
-                            </button>
-                        </div>
                     </form>
                 </div>
 
                 <div aria-hidden="true"></div>
             </section>
 
-            <!-- Coluna Direita: Showcase Visual na Paleta Oficial (#143732 e #14785F) -->
             <aside class="login-right-showcase" aria-hidden="true">
                 <div class="showcase-copy">
-                    <h2 style="margin:0">Monitore áreas em tempo real.</h2>
+                    <h2 style="margin:0">Monitore em tempo real.</h2>
                 </div>
 
                 <div class="showcase-stage">
                     <div class="mock-window">
                         <div class="mock-top-grid">
-                            <!-- Coluna 1: KPIs empilhados -->
+
                             <div class="mock-col-stack">
                                 <div class="mock-kpi-accent">
                                     <div style="font-size:9.5px;opacity:0.85;font-weight:500">IQA Médio Regional</div>
                                     <div style="font-size:20px;font-weight:700;margin:4px 0">88,4 pts</div>
-                                    <span style="display:inline-block;font-size:9px;background:rgba(255,255,255,0.18);padding:2px 6px;border-radius:999px">
-                                        +4,2% • Qualidade Ótima
-                                    </span>
                                 </div>
                                 <div class="mock-kpi-light">
                                     <div style="font-size:9.5px;color:var(--slate-500);font-weight:600">Área Reflorestada</div>
                                     <div style="font-size:17px;font-weight:700;color:var(--verde-escuro);margin:3px 0">64,8%</div>
-                                    <div style="font-size:9px;color:var(--verde-claro);font-weight:600">↑ 94.600 mudas nativas</div>
                                 </div>
                             </div>
 
-                            <!-- Coluna 2: Curva de Telemetria -->
                             <div class="mock-card-mini">
                                 <div>
                                     <div style="font-size:9.5px;color:var(--slate-500);font-weight:600">Ciclo Telemetria</div>
@@ -128,10 +105,8 @@
                                     <path d="M2,42 Q22,25 38,32 T74,18 T118,12" fill="none" stroke="#14785F" stroke-width="2.3" stroke-linecap="round" />
                                     <circle cx="74" cy="18" r="3" fill="#143732" />
                                 </svg>
-                                <div style="font-size:9px;color:var(--verde-claro);font-weight:600">● Heartbeat automático</div>
                             </div>
 
-                            <!-- Coluna 3: Barras Verticais -->
                             <div class="mock-card-mini">
                                 <div style="font-size:9.5px;color:var(--slate-500);font-weight:600">Cobertura por Setor</div>
                                 <div style="display:flex;align-items:flex-end;gap:8px;height:66px;padding-top:8px">
@@ -144,10 +119,9 @@
                             </div>
                         </div>
 
-                        <!-- Faixa Inferior: Mini Tabela de Sensores -->
                         <div class="mock-table-card">
                             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
-                                <strong style="font-size:10.5px;color:var(--verde-escuro)">Últimas Leituras IoT</strong>
+                                <strong style="font-size:10.5px;color:var(--verde-escuro)">Últimas Leituras</strong>
                                 <span style="font-size:9px;color:var(--slate-500)">Tempo real</span>
                             </div>
                             <div class="mock-table-row">
@@ -171,10 +145,9 @@
                         </div>
                     </div>
 
-                    <!-- Card Flutuante Lateral com Gauge Semicircular -->
                     <div class="mock-floating-gauge">
                         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
-                            <strong style="font-size:10px;color:var(--verde-escuro)">Parque de Sensores</strong>
+                            <strong style="font-size:10px;color:var(--verde-escuro)">Sensores</strong>
                             <span style="font-size:8.5px;color:var(--slate-500)">Ativos</span>
                         </div>
                         <svg viewBox="0 0 120 68" style="width:100%;height:70px">
@@ -195,63 +168,6 @@
         </div>
     </div>
 
-    <script>
-        (async () => {
-            try {
-                const res = await fetch('/api/auth/me', { credentials: 'same-origin' });
-                const data = await res.json();
-                if (data && data.autenticado) {
-                    window.location.href = data.rota_inicial || '/pages/dashboard.html?v=4.3';
-                }
-            } catch {
-                // Permanece no login
-            }
-        })();
-
-        // Mostrar / ocultar senha
-        document.getElementById('btn-toggle-senha').addEventListener('click', () => {
-            const input = document.getElementById('senha');
-            input.type = input.type === 'password' ? 'text' : 'password';
-        });
-
-        // Preenchimento rapido das contas de demonstracao
-        document.querySelectorAll('.demo-card-btn').forEach((btn) => {
-            btn.addEventListener('click', () => {
-                document.querySelectorAll('.demo-card-btn').forEach((b) => b.classList.remove('active'));
-                btn.classList.add('active');
-                document.getElementById('email').value = btn.dataset.email;
-                document.getElementById('senha').value = '123456';
-            });
-        });
-
-        document.getElementById('form-login').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const errEl = document.getElementById('login-error');
-            const btn = document.getElementById('btn-submit-login');
-            errEl.style.display = 'none';
-            btn.disabled = true;
-
-            try {
-                const resp = await fetch('/api/auth/login', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    credentials: 'same-origin',
-                    body: JSON.stringify({
-                        email: document.getElementById('email').value.trim(),
-                        senha: document.getElementById('senha').value,
-                    }),
-                });
-                const payload = await resp.json();
-                if (!resp.ok) {
-                    throw new Error(payload.mensagem || 'Não foi possível autenticar.');
-                }
-                window.location.href = payload.redirect || '/pages/dashboard.html?v=4.3';
-            } catch (err) {
-                errEl.textContent = err.message;
-                errEl.style.display = 'block';
-                btn.disabled = false;
-            }
-        });
-    </script>
+    <script src="/assets/js/login.js?v=4.7"></script>
 </body>
 </html>

@@ -3,7 +3,6 @@ FROM php:8.2-apache
 LABEL maintainer="EcoMining Architecture Team"
 LABEL description="EcoMining IoT & Environmental Monitoring Platform (PHP 8.2 + PostgreSQL)"
 
-# Instala dependencias do sistema e extensoes PostgreSQL (pdo_pgsql, pgsql)
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
         libpq-dev \
@@ -13,7 +12,6 @@ RUN apt-get update \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
 
-# Configuracoes de producao/desenvolvimento seguro para PHP 8.2
 RUN { \
         echo "expose_php = Off"; \
         echo "date.timezone = America/Belem"; \
@@ -26,21 +24,22 @@ RUN { \
         echo "log_errors = On"; \
     } > /usr/local/etc/php/conf.d/ecomining.ini
 
-# Configura VirtualHost Apache:
-# - /api/* roteado diretamente para o FrontController OO (fora do DocumentRoot)
-# - /frontend/* e /* servindo a camada de apresentacao HTML5/CSS3/JS
 RUN { \
         echo '<VirtualHost *:80>'; \
-        echo '    ServerAdmin admin@ecomining.com.br'; \ 
+        echo '    ServerAdmin admin@ecomining.com.br'; \
         echo '    DocumentRoot /var/www/html/frontend'; \
         echo '    DirectoryIndex pages/login.html'; \
         echo ''; \
-        echo '    # Roteamento da API REST para o FrontController OO'; \
         echo '    AliasMatch ^/api(/.*)?$ /var/www/html/backend/src/Config/FrontController.php'; \
-        echo '    # Servico seguro de evidencias fotograficas (somente arquivos estaticos)'; \
+        echo '    AliasMatch ^(?:/frontend)?/pages/(?!login\.html$)([a-zA-Z0-9_-]+\.html)$ /var/www/html/backend/src/Config/FrontController.php'; \
         echo '    Alias /uploads/evidencias /var/www/html/backend/uploads/evidencias'; \
-        echo '    # Alias opcional para links com prefixo /frontend/'; \
         echo '    Alias /frontend /var/www/html/frontend'; \
+        echo ''; \
+        echo '    Header always set X-Content-Type-Options "nosniff"'; \
+        echo '    Header always set X-Frame-Options "DENY"'; \
+        echo '    Header always set Referrer-Policy "strict-origin-when-cross-origin"'; \
+        echo '    Header always set Permissions-Policy "geolocation=(), microphone=(), camera=()"'; \
+        echo '    Header always set Content-Security-Policy "default-src '\''self'\''; script-src '\''self'\'' '\''unsafe-inline'\'' https://unpkg.com https://cdn.jsdelivr.net https://cdn.sheetjs.com; style-src '\''self'\'' '\''unsafe-inline'\'' https://fonts.googleapis.com https://unpkg.com; font-src '\''self'\'' https://fonts.gstatic.com data:; img-src '\''self'\'' data: blob: https://*.tile.openstreetmap.org https://server.arcgisonline.com https://unpkg.com; connect-src '\''self'\''; frame-ancestors '\''none'\''; base-uri '\''self'\''; form-action '\''self'\'';"'; \
         echo ''; \
         echo '    <Directory /var/www/html/frontend>'; \
         echo '        Options -Indexes +FollowSymLinks'; \

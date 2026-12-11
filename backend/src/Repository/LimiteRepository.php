@@ -12,9 +12,6 @@ final class LimiteRepository
     {
     }
 
-    /**
-     * @return array<int, array<string, mixed>>
-     */
     public function listarTodos(): array
     {
         $rows = $this->pdo->query(
@@ -38,9 +35,6 @@ final class LimiteRepository
         ], $rows);
     }
 
-    /**
-     * @return array<string, array<string, mixed>>
-     */
     public function mapaPorTipoSensor(): array
     {
         $map = [];

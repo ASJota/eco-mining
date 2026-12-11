@@ -8,9 +8,6 @@ use PDO;
 use PDOException;
 use RuntimeException;
 
-/**
- * Gerenciador Singleton de conexao PDO com PostgreSQL.
- */
 final class Database
 {
     private static ?PDO $instance = null;
@@ -25,11 +22,16 @@ final class Database
             return self::$instance;
         }
 
-        $host = Env::get('DB_HOST', 'db');
+        $host = Env::get('DB_HOST');
         $port = Env::getInt('DB_PORT', 5432);
-        $dbname = Env::get('DB_NAME', 'ecomining');
-        $user = Env::get('DB_USER', 'ecomining_user');
-        $password = Env::get('DB_PASS', 'ecomining_secret');
+        $dbname = Env::get('DB_NAME');
+        $user = Env::get('DB_USER');
+        $password = Env::get('DB_PASS');
+
+        if ($host === '' || $dbname === '' || $user === '' || $password === '') {
+            error_log('[EcoMining DB] Credenciais de banco de dados ausentes nas variáveis de ambiente.');
+            throw new RuntimeException('Serviço de banco de dados indisponível.', 500);
+        }
 
         $dsn = sprintf('pgsql:host=%s;port=%d;dbname=%s', $host, $port, $dbname);
 
@@ -45,7 +47,8 @@ final class Database
 
             return self::$instance;
         } catch (PDOException $e) {
-            throw new RuntimeException('Falha na conexao com o PostgreSQL: ' . $e->getMessage(), 500, $e);
+            error_log('[EcoMining DB] ' . $e->getMessage());
+            throw new RuntimeException('Falha ao conectar ao banco de dados.', 500);
         }
     }
 }

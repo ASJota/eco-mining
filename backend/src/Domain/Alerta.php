@@ -4,9 +4,6 @@ declare(strict_types=1);
 
 namespace EcoMining\Domain;
 
-/**
- * Entidade de Dominio: Alerta Ambiental ou de Watchdog IoT.
- */
 final class Alerta
 {
     public function __construct(

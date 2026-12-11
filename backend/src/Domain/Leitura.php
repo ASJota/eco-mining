@@ -4,9 +4,6 @@ declare(strict_types=1);
 
 namespace EcoMining\Domain;
 
-/**
- * Entidade de Dominio: Leitura de Telemetria IoT.
- */
 final class Leitura
 {
     public function __construct(

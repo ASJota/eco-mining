@@ -1,12 +1,3 @@
-/* ==========================================================================
-   EcoMining IoT — Sistema de Design Minimalista & Padronizacao Visual v2
-   Paleta Oficial:
-     --verde-escuro : #143732 (Sidebar, cabecalhos, destaques institucionais)
-     --verde-claro  : #14785F (Botoes primarios, links ativos, foco, positivos)
-     --fundo-tela   : #F0F5F5 (Background geral da aplicacao)
-     --borda-tela   : #C8D7D2 (Bordas de cards, divisorias e inputs)
-   ========================================================================== */
-
 :root {
     --verde-escuro: #143732;
     --verde-escuro-hover: #0e2824;
@@ -17,7 +8,6 @@
     --borda-tela: #C8D7D2;
     --branco-card: #FFFFFF;
 
-    /* Aliases compativeis com componentes existentes */
     --forest-950: #0f2b27;
     --forest-900: var(--verde-escuro);
     --forest-800: var(--verde-escuro);
@@ -36,7 +26,6 @@
     --slate-100: #e6efef;
     --slate-50: var(--fundo-tela);
 
-    /* Cores semanticas suaves preservadas apenas para status ambiental */
     --danger-600: #c53030;
     --danger-500: #e53e3e;
     --danger-100: #fde8e8;
@@ -76,7 +65,6 @@ body {
     -webkit-font-smoothing: antialiased;
 }
 
-/* Layout Principal (App Shell) */
 .app-layout {
     display: flex;
     min-height: 100vh;
@@ -272,7 +260,6 @@ body {
     flex-shrink: 0;
 }
 
-/* Area de Conteudo */
 .app-main {
     margin-left: 256px;
     flex: 1;
@@ -283,7 +270,6 @@ body {
     transition: margin-left 0.22s ease;
 }
 
-/* Estado Retratil da Sidebar (Desktop) */
 @media (min-width: 981px) {
     body.sidebar-collapsed .app-sidebar {
         width: 72px;
@@ -407,7 +393,6 @@ body {
     border: 1px solid rgba(200, 215, 210, 0.3);
 }
 
-/* Central de Notificacoes (Sino no Header) */
 .notif-wrapper {
     position: relative;
 }
@@ -512,7 +497,6 @@ body {
     gap: 18px;
 }
 
-/* Abas Minimalistas & Seletores Inteligentes */
 .tab-bar {
     display: inline-flex;
     background: var(--branco-card);
@@ -573,7 +557,6 @@ body {
     font-weight: 600;
 }
 
-/* Barra de Controle do Modo Replay de Crise (24h) */
 .replay-bar {
     background: var(--branco-card);
     border-top: 1px solid var(--borda-tela);
@@ -591,7 +574,6 @@ body {
     cursor: pointer;
 }
 
-/* Checklist Digital & Galeria de Evidencias */
 .checklist-box {
     display: flex;
     flex-direction: column;
@@ -635,7 +617,6 @@ body {
     display: block;
 }
 
-/* Grids Utilitarias */
 .grid-kpis {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(205px, 1fr));
@@ -660,7 +641,6 @@ body {
     gap: 14px;
 }
 
-/* Cards (#FFFFFF sobre #F0F5F5 com borda 1px solid #C8D7D2) */
 .card {
     background: var(--branco-card);
     border: 1px solid var(--borda-tela);
@@ -728,7 +708,6 @@ body {
     margin: 0;
 }
 
-/* Botoes (Primario #14785F com texto branco e alto contraste) */
 .btn {
     display: inline-flex;
     align-items: center;
@@ -804,7 +783,6 @@ body {
     border-color: rgba(254, 178, 178, 0.5);
 }
 
-/* Badges Semânticas Suaves */
 .badge {
     display: inline-flex;
     align-items: center;
@@ -853,7 +831,11 @@ body {
     color: var(--slate-700);
 }
 
-/* Formularios e Inputs */
+.badge-perfil {
+    background: #e0f2fe;
+    color: #0369a1;
+}
+
 .form-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
@@ -895,7 +877,6 @@ textarea.form-control {
     min-height: 70px;
 }
 
-/* Tabelas Minimalistas */
 .table-wrap {
     width: 100%;
     overflow-x: auto;
@@ -930,7 +911,6 @@ textarea.form-control {
     background: #f7fafa;
 }
 
-/* Barras de Progresso */
 .progress-track {
     width: 100%;
     height: 8px;
@@ -946,7 +926,6 @@ textarea.form-control {
     transition: width 0.35s ease;
 }
 
-/* Kanban de Acoes Corretivas */
 .kanban-board {
     display: grid;
     grid-template-columns: repeat(3, minmax(275px, 1fr));
@@ -991,7 +970,6 @@ textarea.form-control {
     border-color: var(--verde-claro);
 }
 
-/* Timeline Imutavel */
 .timeline-list {
     position: relative;
     padding-left: 20px;
@@ -1031,7 +1009,6 @@ textarea.form-control {
     box-shadow: 0 0 0 1px var(--verde-claro);
 }
 
-/* Pins Pulsantes no Mapa Leaflet */
 .iot-pin-wrapper {
     position: relative;
     width: 22px;
@@ -1082,7 +1059,6 @@ textarea.form-control {
     100% { transform: scale(2.3); opacity: 0; }
 }
 
-/* Modais */
 .modal-backdrop {
     position: fixed;
     inset: 0;
@@ -1165,32 +1141,34 @@ textarea.form-control {
     align-items: end;
 }
 
-/* Toasts */
 .toast-stack {
     position: fixed;
-    top: 16px;
-    right: 16px;
+    top: 76px;
+    right: 20px;
     z-index: 4000;
     display: flex;
     flex-direction: column;
-    gap: 8px;
-    max-width: 360px;
+    gap: 10px;
+    max-width: 390px;
 }
 
 .toast {
-    background: var(--verde-escuro);
-    color: #ffffff;
-    padding: 11px 14px;
+    background: var(--branco-card);
+    color: var(--verde-escuro);
+    padding: 12px 16px;
     border-radius: 10px;
-    font-size: 12.5px;
-    font-weight: 500;
-    box-shadow: var(--shadow-lg);
-    border-left: 4px solid var(--verde-claro);
+    font-size: 13px;
+    font-weight: 600;
+    border: 1px solid var(--borda-tela);
+    border-left: 5px solid var(--verde-claro);
+    box-shadow: 0 12px 28px rgba(20, 55, 50, 0.18);
     animation: slideIn 0.2s ease;
 }
 
 .toast.toast-error {
-    border-left-color: var(--danger-500);
+    border-left-color: var(--danger-600);
+    background: #fff8f8;
+    color: #9b2c2c;
 }
 
 @keyframes slideIn {
@@ -1198,9 +1176,6 @@ textarea.form-control {
     to { opacity: 1; transform: translateX(0); }
 }
 
-/* ==========================================================================
-   Tela de Login Split-Screen (Inspirada em SaaS Moderno — Paleta EcoMining)
-   ========================================================================== */
 .login-shell {
     min-height: 100vh;
     display: flex;
@@ -1411,7 +1386,6 @@ textarea.form-control {
     padding-top: 12px;
 }
 
-/* Painel Direito: Showcase Visual na Paleta #143732 & #14785F */
 .login-right-showcase {
     background: linear-gradient(145deg, var(--verde-escuro) 0%, #10453b 52%, var(--verde-claro) 100%);
     border-radius: 16px;
@@ -1473,7 +1447,6 @@ textarea.form-control {
     margin: 0;
 }
 
-/* Mockup Visual do Dashboard (Cards Flutuantes Estilo SaaS) */
 .showcase-stage {
     position: relative;
     z-index: 2;
@@ -1558,9 +1531,6 @@ textarea.form-control {
     box-shadow: 0 16px 34px rgba(14, 40, 36, 0.28);
 }
 
-/* ==========================================================================
-   Tela Teste: Dashboard Map-First com Controles Flutuantes
-   ========================================================================== */
 .teste-main {
     position: relative;
     flex: 1;
@@ -1610,6 +1580,17 @@ textarea.form-control {
     border-color: var(--verde-claro);
 }
 
+.teste-float-btn-export {
+    background: #ffffff;
+    color: #111827;
+    border-color: var(--borda-tela);
+}
+
+.teste-float-btn-export:hover {
+    background: #f9fafb;
+    border-color: #111827;
+}
+
 .teste-float-btn.active {
     background: var(--verde-claro);
     border-color: var(--verde-claro);
@@ -1647,17 +1628,17 @@ textarea.form-control {
     left: 14px;
     bottom: 14px;
     z-index: 450;
-    background: rgba(255, 255, 255, 0.94);
-    backdrop-filter: blur(4px);
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(6px);
     border: 1px solid var(--borda-tela);
-    border-radius: 10px;
-    box-shadow: 0 4px 14px rgba(20, 55, 50, 0.12);
-    padding: 9px 12px;
+    border-radius: 12px;
+    box-shadow: 0 6px 18px rgba(20, 55, 50, 0.14);
+    padding: 8px 12px;
     display: flex;
     flex-wrap: wrap;
-    gap: 10px 14px;
-    max-width: 460px;
-    font-size: 11px;
+    align-items: center;
+    gap: 8px;
+    font-size: 11.5px;
     font-weight: 600;
     color: var(--verde-escuro);
 }
@@ -1665,13 +1646,17 @@ textarea.form-control {
 .map-legend-item {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
+    gap: 7px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: var(--fundo-tela);
+    border: 1px solid #dce7e3;
 }
 
 .map-legend-swatch {
     width: 11px;
     height: 11px;
-    border-radius: 3px;
+    border-radius: 999px;
     display: inline-block;
     flex-shrink: 0;
 }
@@ -1692,7 +1677,6 @@ textarea.form-control {
     display: flex;
 }
 
-/* Mobile Toggle & Responsividade */
 .mobile-nav-btn {
     display: none;
 }
@@ -1714,43 +1698,295 @@ textarea.form-control {
 }
 
 @media (max-width: 980px) {
+    html,
+    body {
+        overflow-x: hidden;
+    }
+
     .grid-2,
     .grid-3,
     .kanban-board,
-    .usr-split-grid {
+    .usr-split-grid,
+    .ref-showcase-grid,
+    .ref-vistoria-split {
         grid-template-columns: 1fr !important;
     }
 
     .app-sidebar {
         transform: translateX(-100%);
         transition: transform 0.22s ease;
+        z-index: 950;
+        box-shadow: 4px 0 24px rgba(0, 0, 0, 0.28);
     }
 
     .app-sidebar.open {
         transform: translateX(0);
     }
 
+    .sidebar-collapse-btn {
+        display: none;
+    }
+
     .app-main {
         margin-left: 0;
+        width: 100%;
+        overflow-x: hidden;
     }
 
     .mobile-nav-btn {
         display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+
+    .topbar {
+        padding: 10px 14px;
+        gap: 10px;
+        flex-wrap: nowrap;
+    }
+
+    .topbar-title {
+        min-width: 0;
+        flex: 1;
+    }
+
+    .topbar-title h1 {
+        font-size: 16px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .topbar-actions {
+        flex-wrap: nowrap;
+        gap: 8px;
+        flex-shrink: 0;
     }
 
     .notif-dropdown {
-        right: -40px;
+        right: 0;
         width: 310px;
     }
 
     .teste-float-toolbar {
-        left: 14px;
+        left: 12px;
+        right: 12px;
+        top: 12px;
         flex-wrap: wrap;
+        gap: 6px;
     }
 
     .teste-float-select {
-        min-width: 0;
+        min-width: 180px;
+        flex: 1 1 200px;
+    }
+
+    .teste-main.kpi-active {
+        display: flex;
+        flex-direction: column;
+        overflow-y: auto;
+        height: calc(100vh - 58px);
+    }
+
+    .teste-main.kpi-active .teste-map {
+        display: none;
+    }
+
+    .teste-main.kpi-active .teste-float-toolbar {
+        position: sticky;
+        top: 0;
+        left: auto;
+        right: auto;
+        z-index: 450;
+        background: var(--fundo-tela);
+        padding: 10px 14px;
+        border-bottom: 1px solid var(--borda-tela);
+        width: 100%;
+    }
+
+    .teste-main.kpi-active .teste-kpi-view {
+        position: static;
+        inset: auto;
+        padding: 14px !important;
+        overflow: visible;
         flex: 1;
+    }
+
+    .iot-toolbar-body {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
+    }
+
+    .iot-toolbar-controls {
+        margin-left: 0;
+        width: 100%;
+    }
+
+    .iot-toolbar-controls .form-control {
+        flex: 1 1 140px;
+        min-width: 0;
+    }
+
+    .ref-map-wrap {
+        min-height: 280px;
+        border-right: none;
+        border-bottom: 1px solid var(--borda-tela);
+    }
+
+    .modal-panel {
+        width: calc(100vw - 24px);
+        max-height: 90vh;
+    }
+
+    .modal-map-panel {
+        width: calc(100vw - 16px);
+        height: 92vh;
+        max-height: 92vh;
+    }
+}
+
+@media (max-width: 640px) {
+    .topbar {
+        padding: 9px 10px;
+        gap: 8px;
+    }
+
+    .topbar-title h1 {
+        font-size: 15px;
+    }
+
+    .topbar-role-badge {
+        display: none;
+    }
+
+    .topbar-user {
+        padding: 3px 8px 3px 4px;
+        gap: 6px;
+    }
+
+    .topbar-user-name {
+        max-width: 88px;
+        font-size: 12px;
+    }
+
+    .notif-dropdown {
+        position: fixed;
+        top: 56px;
+        left: 10px;
+        right: 10px;
+        width: auto;
+        max-width: none;
+    }
+
+    .page-content {
+        padding: 12px;
+    }
+
+    .card-header {
+        padding: 12px 14px;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .card-body {
+        padding: 14px;
+    }
+
+    .table-wrap {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .data-table th,
+    .data-table td {
+        padding: 9px 10px;
+        font-size: 12px;
+    }
+
+    .teste-float-select {
+        flex: 1 1 100%;
+        width: 100%;
+        min-width: 0;
+        height: 36px;
+        font-size: 12.5px;
+    }
+
+    .teste-float-btn {
+        flex: 1 1 auto;
+        justify-content: center;
+        height: 36px;
+        padding: 0 10px;
+        font-size: 12px;
+    }
+
+    .teste-replay-float {
+        left: 10px;
+        right: 10px;
+        bottom: 10px;
+        flex-wrap: wrap;
+        padding: 8px 10px;
+        gap: 6px;
+    }
+
+    .map-legend-float {
+        left: 10px;
+        right: 10px;
+        bottom: 10px;
+        padding: 6px 8px;
+        gap: 5px;
+        font-size: 10.5px;
+    }
+
+    .kpi-stat-grid,
+    .kpi-env-strip,
+    .ref-kpi-grid,
+    .form-grid-2 {
+        grid-template-columns: 1fr !important;
+    }
+
+    .tab-bar {
+        width: 100%;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .tab-btn {
+        white-space: nowrap;
+        font-size: 12px;
+        padding: 7px 11px;
+    }
+
+    .iot-toolbar-controls .btn {
+        flex: 1 1 auto;
+    }
+
+    .modal-panel {
+        width: calc(100vw - 16px);
+        max-height: 92vh;
+        border-radius: 12px;
+    }
+
+    .modal-map-panel {
+        width: 100vw;
+        height: 100vh;
+        max-height: 100vh;
+        border-radius: 0;
+    }
+
+    .login-shell {
+        padding: 12px;
+    }
+}
+
+@media (max-width: 420px) {
+    .topbar-user {
+        padding: 3px;
+    }
+
+    .topbar-user-info {
+        display: none;
     }
 }
 
@@ -1771,9 +2007,6 @@ textarea.form-control {
     }
 }
 
-/* ==========================================================================
-   Sensores IoT - Barra Unificada e Cards Aprimorados
-   ========================================================================== */
 .iot-toolbar-card {
     margin-bottom: 16px;
 }
@@ -1990,6 +2223,24 @@ textarea.form-control {
     gap: 6px;
 }
 
+.sensor-offline-box {
+    background: var(--fundo-tela);
+    border: 1px dashed var(--borda-tela);
+    border-radius: 10px;
+    padding: 16px 12px;
+    font-size: 12px;
+    color: #526b65;
+    line-height: 1.45;
+    text-align: center;
+    margin: auto 0;
+}
+
+.sensor-form-row {
+    display: grid;
+    grid-template-columns: 1.7fr 1fr;
+    gap: 14px;
+}
+
 .btn-icon {
     width: 30px;
     height: 30px;
@@ -2083,11 +2334,12 @@ textarea.form-control {
     .sim-grid {
         grid-template-columns: 1fr;
     }
+
+    .sensor-form-row {
+        grid-template-columns: 1fr;
+    }
 }
 
-/* ==========================================================================
-   Reflorestamento - Mapa Integrado + Card de Informacoes
-   ========================================================================== */
 .ref-showcase-card {
     overflow: hidden;
     border-top: 3px solid var(--verde-claro);
@@ -2144,7 +2396,7 @@ textarea.form-control {
     padding: 18px 20px;
     display: flex;
     flex-direction: column;
-    justify-content: space-between;
+    justify-content: flex-start;
     gap: 12px;
     background: var(--branco-card);
 }
@@ -2168,8 +2420,107 @@ textarea.form-control {
 
 .ref-kpi-grid {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 10px;
+}
+
+.ref-map-controls {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    z-index: 500;
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.ref-map-controls .ref-map-sat-btn {
+    position: static;
+}
+
+.ref-draw-banner {
+    position: absolute;
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+    z-index: 500;
+    background: rgba(20, 55, 50, 0.94);
+    color: #ffffff;
+    border-radius: 10px;
+    padding: 9px 12px;
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    font-size: 12px;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
+}
+
+.ref-vertex-handle {
+    width: 12px;
+    height: 12px;
+    border-radius: 999px;
+    background: #ffffff;
+    border: 2.5px solid var(--verde-escuro);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+    cursor: grab;
+}
+
+.ref-vertex-handle:active {
+    cursor: grabbing;
+    background: var(--verde-claro);
+}
+
+.ref-vistoria-split {
+    display: grid;
+    grid-template-columns: minmax(310px, 370px) minmax(0, 1fr);
+    gap: 16px;
+    align-items: start;
+}
+
+.modal-map-panel {
+    width: 95vw;
+    max-width: 1280px;
+    height: 90vh;
+    max-height: 90vh;
+}
+
+.modal-map-body {
+    padding: 0;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    overflow: hidden;
+}
+
+.modal-map-toolbar {
+    padding: 10px 16px;
+    background: var(--fundo-tela);
+    border-bottom: 1px solid var(--borda-tela);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.modal-map-canvas {
+    flex: 1;
+    width: 100%;
+    min-height: 400px;
+}
+
+@media (max-width: 900px) {
+    .ref-vertex-handle:active {
+    cursor: grabbing;
+    background: var(--verde-claro);
+}
+
+.ref-vistoria-split {
+        grid-template-columns: 1fr;
+    }
 }
 
 .ref-kpi-tile {
@@ -2236,10 +2587,225 @@ textarea.form-control {
     flex-shrink: 0;
 }
 
+.confirm-modal-header {
+    background: #9b2c2c;
+    color: #ffffff;
+}
+
 .confirm-modal-actions {
     display: flex;
-    justify-content: flex-end;
+    justify-content: center;
     gap: 8px;
+}
+
+.sim-alert-panel {
+    max-width: 470px;
+}
+
+.sim-alert-header {
+    background: #9b2c2c;
+    color: #ffffff;
+}
+
+.sim-alert-badge {
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    background: var(--danger-100);
+    color: #9b2c2c;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.teste-kpi-view {
+    gap: 16px;
+    padding: 68px 22px 26px;
+    background: var(--fundo-tela);
+}
+
+.kpi-stat-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+}
+
+.dash-kpi-card {
+    background: var(--branco-card);
+    border: 1px solid var(--borda-tela);
+    border-top: 3px solid var(--verde-claro);
+    border-radius: 14px;
+    padding: 16px 18px;
+    box-shadow: 0 3px 12px rgba(20, 55, 50, 0.05);
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.dash-kpi-content {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+    flex: 1;
+}
+
+.dash-kpi-card .kpi-label {
+    color: var(--verde-escuro);
+    font-weight: 700;
+    font-size: 12px;
+    text-transform: none;
+    letter-spacing: 0;
+    margin: 0;
+}
+
+.dash-kpi-card .kpi-value {
+    color: var(--verde-escuro);
+    font-size: 24px;
+    font-weight: 800;
+    line-height: 1.1;
+    margin: 0;
+}
+
+.dash-kpi-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: var(--verde-claro-suave);
+    color: var(--verde-escuro);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.dash-kpi-icon-lg {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+}
+
+.kpi-env-strip {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.dash-env-card {
+    background: var(--branco-card);
+    border: 1px solid var(--borda-tela);
+    border-radius: 12px;
+    padding: 13px 15px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    cursor: pointer;
+    box-shadow: 0 2px 8px rgba(20, 55, 50, 0.04);
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.dash-env-card:hover {
+    border-color: #9ebdb4;
+}
+
+.dash-env-card.active {
+    border-color: var(--verde-claro);
+    background: #f5fbf9;
+}
+
+.dash-env-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}
+
+.dash-env-val {
+    font-size: 17px;
+    font-weight: 800;
+    color: var(--verde-escuro);
+    line-height: 1.2;
+}
+
+@media (max-width: 1100px) {
+    .kpi-stat-grid,
+    .kpi-env-strip {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 980px) {
+    .teste-main.kpi-active .teste-kpi-view {
+        position: static;
+        inset: auto;
+        padding: 14px;
+        overflow: visible;
+        flex: 1;
+    }
+}
+
+@media (max-width: 640px) {
+    .kpi-stat-grid,
+    .kpi-env-strip {
+        grid-template-columns: 1fr;
+    }
+}
+
+.table-pagination {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 10px 16px;
+    border-top: 1px solid var(--borda-tela);
+    background: #f8fbfb;
+    font-size: 12px;
+    color: #526b65;
+}
+
+.table-pagination-btns {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-wrap: wrap;
+}
+
+.page-btn {
+    min-width: 30px;
+    height: 30px;
+    padding: 0 8px;
+    border-radius: 7px;
+    border: 1px solid var(--borda-tela);
+    background: var(--branco-card);
+    color: var(--verde-escuro);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s ease;
+}
+
+.page-btn:hover:not(:disabled) {
+    border-color: var(--verde-claro);
+    color: var(--verde-claro);
+}
+
+.page-btn.active {
+    background: var(--verde-claro);
+    border-color: var(--verde-claro);
+    color: #ffffff;
+}
+
+.page-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
 }
 
 @media (max-width: 900px) {
@@ -2251,5 +2817,9 @@ textarea.form-control {
         min-height: 270px;
         border-right: none;
         border-bottom: 1px solid var(--borda-tela);
+    }
+
+    .ref-kpi-grid {
+        grid-template-columns: 1fr;
     }
 }

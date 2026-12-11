@@ -69,9 +69,6 @@ final class AcaoCorretivaRepository
         return $arr;
     }
 
-    /**
-     * @return array<int, array<string, mixed>>
-     */
     public function listar(?string $status = null, ?int $areaId = null): array
     {
         $conds = [];
@@ -103,7 +100,6 @@ final class AcaoCorretivaRepository
                         WHEN 'Em curso' THEN 1
                         ELSE 2
                       END,
-                      ac.prazo_sla ASC,
                       ac.id DESC"
         );
         $stmt->execute($params);
@@ -181,9 +177,6 @@ final class AcaoCorretivaRepository
         $stmt->execute([':gestor' => $gestorNome, ':id' => $id]);
     }
 
-    /**
-     * Insere evento imutavel na timeline do incidente (somente INSERT permitido).
-     */
     public function registrarEventoTimeline(
         int $acaoId,
         ?int $usuarioId,
@@ -218,9 +211,6 @@ final class AcaoCorretivaRepository
         return (int) $stmt->fetchColumn();
     }
 
-    /**
-     * @return array<int, array<string, mixed>>
-     */
     public function listarTimeline(int $acaoId): array
     {
         $stmt = $this->pdo->prepare(
@@ -235,9 +225,6 @@ final class AcaoCorretivaRepository
         return $stmt->fetchAll();
     }
 
-    /**
-     * Semeia checklist dinamico conforme o tipo de indicador/ocorrencia.
-     */
     public function gerarChecklistPadrao(int $acaoId, string $tipoIndicador): void
     {
         $catalogo = match ($tipoIndicador) {
@@ -281,9 +268,6 @@ final class AcaoCorretivaRepository
         }
     }
 
-    /**
-     * @return array<int, array<string, mixed>>
-     */
     public function listarChecklist(int $acaoId, string $tipoFallback = 'turbidez'): array
     {
         $stmt = $this->pdo->prepare(
@@ -361,9 +345,6 @@ final class AcaoCorretivaRepository
         return (int) $stmt->fetchColumn();
     }
 
-    /**
-     * @return array<int, array<string, mixed>>
-     */
     public function listarEvidencias(int $acaoId): array
     {
         $stmt = $this->pdo->prepare(
@@ -388,11 +369,6 @@ final class AcaoCorretivaRepository
         ], $stmt->fetchAll());
     }
 
-    /**
-     * Verifica cumprimento estrito do checklist obrigatorio + evidencia fotografica minima.
-     *
-     * @return array{total_obrigatorios: int, concluidos_obrigatorios: int, checklist_completo: bool, total_evidencias: int, apto_conclusao: bool}
-     */
     public function resumoRequisitosConclusao(int $acaoId, string $tipoFallback = 'turbidez'): array
     {
         $itens = $this->listarChecklist($acaoId, $tipoFallback);

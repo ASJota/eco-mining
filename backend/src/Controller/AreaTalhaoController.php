@@ -197,12 +197,24 @@ final class AreaTalhaoController
         $body = HttpResponse::readJsonBody();
 
         $talhaoId = (int) ($body['talhao_id'] ?? 0);
+        $areaId = (int) ($body['area_id'] ?? 0);
         $taxa = $body['taxa_sobrevivencia_pct'] ?? null;
         $altura = $body['altura_media_cm'] ?? 0;
+        $areaPlantadaHa = isset($body['area_plantada_ha']) && is_numeric($body['area_plantada_ha'])
+            ? max(0.0, (float) $body['area_plantada_ha'])
+            : null;
         $obs = trim((string) ($body['observacoes'] ?? ''));
 
+        if ($talhaoId <= 0 && $areaId > 0) {
+            $area = $this->areaRepo->buscarPorId($areaId);
+            if ($area === null) {
+                HttpResponse::error('Área monitorada não encontrada.', 404);
+            }
+            $talhaoId = $this->talhaoRepo->buscarOuCriarPadraoPorArea($areaId, $area->getNome(), $areaPlantadaHa ?? 1.0);
+        }
+
         if ($talhaoId <= 0 || !is_numeric($taxa) || (float) $taxa < 0 || (float) $taxa > 100 || $obs === '') {
-            throw new InvalidArgumentException('Informe o talhão, a taxa de sobrevivência (0-100%) e as observações técnicas da vistoria.');
+            throw new InvalidArgumentException('Informe a área, a taxa de sobrevivência (0-100%) e as observações técnicas da vistoria.');
         }
 
         $id = $this->talhaoRepo->registrarVistoria(
@@ -211,7 +223,8 @@ final class AreaTalhaoController
             (string) $user['nome'],
             (float) $taxa,
             is_numeric($altura) ? max(0.0, (float) $altura) : 0.0,
-            $obs
+            $obs,
+            $areaPlantadaHa
         );
 
         $this->auditoriaRepo->registrar(

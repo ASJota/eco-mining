@@ -1,10 +1,38 @@
-/**
- * EcoMining IoT — Central Unificada: Sensores (Todos) | Limites & SLA (Gestor/Admin) | Simulador (Admin)
- */
 (() => {
     let sensoresCache = [];
     let chartSensor = null;
     let activeTab = 'sensores';
+    let snsPickerMap = null;
+    let snsPickerMarker = null;
+
+    function initSensorPickerMap(lat = -6.065, lon = -50.15) {
+        if (typeof L === 'undefined') return;
+        const nLat = Number.isFinite(Number(lat)) ? Number(lat) : -6.065;
+        const nLon = Number.isFinite(Number(lon)) ? Number(lon) : -50.15;
+
+        if (!snsPickerMap) {
+            snsPickerMap = L.map('sns-picker-map', { zoomControl: true }).setView([nLat, nLon], 13);
+            L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+                attribution: 'Tiles © Esri',
+            }).addTo(snsPickerMap);
+            snsPickerMarker = L.marker([nLat, nLon], { draggable: true }).addTo(snsPickerMap);
+
+            const syncInputs = (ll) => {
+                document.getElementById('sns-lat').value = Number(ll.lat).toFixed(6);
+                document.getElementById('sns-lon').value = Number(ll.lng).toFixed(6);
+            };
+            snsPickerMap.on('click', (e) => {
+                snsPickerMarker.setLatLng(e.latlng);
+                syncInputs(e.latlng);
+            });
+            snsPickerMarker.on('dragend', () => syncInputs(snsPickerMarker.getLatLng()));
+        } else {
+            snsPickerMarker.setLatLng([nLat, nLon]);
+            snsPickerMap.setView([nLat, nLon], 13);
+        }
+
+        setTimeout(() => snsPickerMap && snsPickerMap.invalidateSize(), 180);
+    }
 
     async function atualizarAbaAtiva() {
         await carregarSensores();
@@ -74,7 +102,8 @@
         host.innerHTML = lista.map((s) => {
             const bat = Number(s.bateria_pct || 0);
             const corBat = bat > 45 ? '#14785F' : bat > 18 ? '#d97706' : '#c53030';
-            const clsCard = s.status_operacional !== 'Online'
+            const isOffline = s.status_operacional === 'Offline';
+            const clsCard = isOffline
                 ? 'sensor-card--offline'
                 : s.ultima_classificacao === 'Alerta'
                     ? 'sensor-card--alerta'
@@ -82,19 +111,9 @@
                         ? 'sensor-card--atencao'
                         : '';
 
-            return `
-                <article class="card sensor-card ${clsCard}">
-                    <div class="sensor-card-header">
-                        <div class="sensor-code-wrap">
-                            <span class="sensor-type-icon" aria-hidden="true">${iconeTipo(s.tipo_sensor)}</span>
-                            <div style="min-width:0">
-                                <div class="sensor-code" title="${EcoMining.escapeHtml(s.nome)}">${EcoMining.escapeHtml(s.nome)}</div>
-                            </div>
-                        </div>
-                        ${EcoMining.badgeStatusSensor(s.status_operacional)}
-                    </div>
-
-                    <div class="sensor-card-body">
+            const bodyHtml = isOffline
+                ? '<div class="sensor-offline-box">Sem comunicação no momento.<br>Consulte o histórico para ver as últimas leituras.</div>'
+                : `
                         <div class="sensor-metric-box">
                             <div>
                                 <div class="sensor-metric-label">${EcoMining.escapeHtml(EcoMining.labelTipoSensor(s.tipo_sensor))}</div>
@@ -114,6 +133,22 @@
                                 <span style="color:${corBat}">${EcoMining.formatNumber(bat, 0)}%</span>
                             </div>
                         </div>
+                    `;
+
+            return `
+                <article class="card sensor-card ${clsCard}">
+                    <div class="sensor-card-header">
+                        <div class="sensor-code-wrap">
+                            <span class="sensor-type-icon" aria-hidden="true">${iconeTipo(s.tipo_sensor)}</span>
+                            <div style="min-width:0">
+                                <div class="sensor-code" title="${EcoMining.escapeHtml(s.nome)}">${EcoMining.escapeHtml(s.nome)}</div>
+                            </div>
+                        </div>
+                        ${EcoMining.badgeStatusSensor(s.status_operacional)}
+                    </div>
+
+                    <div class="sensor-card-body">
+                        ${bodyHtml}
                     </div>
 
                     <div class="sensor-card-footer">
@@ -164,20 +199,35 @@
         const sensor = sensoresCache.find((s) => s.id === sensorId);
         if (!sensor) return;
 
-        document.getElementById('modal-sensor-titulo').textContent = `${sensor.codigo} — ${sensor.nome}`;
+        document.getElementById('modal-sensor-titulo').textContent = sensor.nome;
         EcoMining.openModal('modal-sensor-hist');
 
         const data = await EcoMining.apiFetch(`/api/telemetria?sensor_id=${sensorId}&limit=20`);
-        const leituras = data.leituras || [];
+        let leituras = data.leituras || [];
+        if (!leituras.length && sensor.ultimo_valor !== null && sensor.ultimo_valor !== undefined) {
+            leituras = [{
+                lido_em: sensor.ultima_leitura_em || new Date().toISOString(),
+                valor: sensor.ultimo_valor,
+                unidade: sensor.unidade || '',
+                bateria_pct: sensor.bateria_pct ?? 0,
+                classificacao: sensor.ultima_classificacao || 'Normal',
+            }];
+        }
 
-        document.getElementById('tbody-sensor-detalhe').innerHTML = leituras.slice(0, 10).map((l) => `
-            <tr>
-                <td>${EcoMining.formatDateTime(l.lido_em)}</td>
-                <td><strong>${EcoMining.formatNumber(l.valor)} ${EcoMining.escapeHtml(l.unidade)}</strong></td>
-                <td>${EcoMining.formatNumber(l.bateria_pct, 0)}%</td>
-                <td>${EcoMining.badgeClassificacao(l.classificacao)}</td>
-            </tr>
-        `).join('');
+        EcoMining.paginarTabela({
+            tbodyId: 'tbody-sensor-detalhe',
+            itens: leituras,
+            perPage: 10,
+            emptyHtml: '<tr><td colspan="4" style="text-align:center;color:var(--slate-500)">Nenhuma leitura registrada.</td></tr>',
+            renderLinha: (l) => `
+                <tr>
+                    <td>${EcoMining.formatDateTime(l.lido_em)}</td>
+                    <td><strong>${EcoMining.formatNumber(l.valor)} ${EcoMining.escapeHtml(l.unidade)}</strong></td>
+                    <td>${EcoMining.formatNumber(l.bateria_pct, 0)}%</td>
+                    <td>${EcoMining.badgeClassificacao(l.classificacao)}</td>
+                </tr>
+            `,
+        });
 
         const asc = leituras.slice().reverse();
         const ctx = document.getElementById('chart-sensor-detalhe').getContext('2d');
@@ -205,78 +255,43 @@
         const s = sensoresCache.find((x) => x.id === id);
         if (!s) return;
 
-        document.getElementById('modal-sns-titulo').textContent = `Editar ${s.codigo}`;
+        document.getElementById('modal-sns-titulo').textContent = `Editar ${s.nome}`;
         document.getElementById('sns-id').value = String(s.id);
-        document.getElementById('sns-codigo').value = s.codigo;
-        document.getElementById('sns-codigo').disabled = true;
         document.getElementById('sns-nome').value = s.nome;
         document.getElementById('sns-tipo').value = s.tipo_sensor;
         document.getElementById('sns-area').value = String(s.area_id);
-        document.getElementById('sns-status').value = s.status_operacional;
         document.getElementById('sns-lat').value = s.latitude;
         document.getElementById('sns-lon').value = s.longitude;
-        document.getElementById('sns-bateria').value = s.bateria_pct;
         EcoMining.openModal('modal-sensor-crud');
+        initSensorPickerMap(s.latitude, s.longitude);
+    }
+
+    let limitesCache = [];
+
+    function preencherCamposParametro(id) {
+        const item = limitesCache.find((l) => l.id === id) || limitesCache[0];
+        if (!item) return;
+        document.getElementById('prm-ideal').value = item.valor_ideal;
+        document.getElementById('prm-atencao').value = item.limite_atencao;
+        document.getElementById('prm-alerta').value = item.limite_alerta;
+        document.getElementById('prm-sla-atencao').value = item.sla_atencao_horas;
+        document.getElementById('prm-sla-alerta').value = item.sla_alerta_horas;
     }
 
     async function carregarLimites() {
         const data = await EcoMining.apiFetch('/api/limites');
-        const limites = data.limites || [];
-        const host = document.getElementById('grid-cards-limites');
+        limitesCache = data.limites || [];
+        const sel = document.getElementById('sel-param-indicador');
+        if (!sel || !limitesCache.length) return;
 
-        host.innerHTML = limites.map((l) => `
-            <form class="card limite-card form-limite-item" data-id="${l.id}">
-                <div class="card-header">
-                    <h3 class="card-title">${EcoMining.escapeHtml(l.indicador)} (${EcoMining.escapeHtml(l.unidade)})</h3>
-                    <button type="submit" class="btn btn-primary btn-sm">Salvar</button>
-                </div>
-                <div class="card-body limite-fields-grid">
-                    <div class="form-group">
-                        <label class="form-label">Ideal</label>
-                        <input name="valor_ideal" type="number" step="0.1" value="${l.valor_ideal}" class="form-control" required />
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label">Atenção</label>
-                        <input name="limite_atencao" type="number" step="0.1" value="${l.limite_atencao}" class="form-control" required />
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label">Alerta</label>
-                        <input name="limite_alerta" type="number" step="0.1" value="${l.limite_alerta}" class="form-control" required />
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label">SLA Atenção (h)</label>
-                        <input name="sla_atencao_horas" type="number" min="1" value="${l.sla_atencao_horas}" class="form-control" required />
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label">SLA Alerta (h)</label>
-                        <input name="sla_alerta_horas" type="number" min="1" value="${l.sla_alerta_horas}" class="form-control" required />
-                    </div>
-                </div>
-            </form>
+        const atual = Number(sel.value) || limitesCache[0].id;
+        sel.innerHTML = limitesCache.map((l) => `
+            <option value="${l.id}" ${l.id === atual ? 'selected' : ''}>
+                ${EcoMining.escapeHtml(l.indicador)} (${EcoMining.escapeHtml(l.unidade)})
+            </option>
         `).join('');
 
-        host.querySelectorAll('.form-limite-item').forEach((form) => {
-            form.addEventListener('submit', async (e) => {
-                e.preventDefault();
-                const id = Number(form.dataset.id);
-                const fd = new FormData(form);
-                try {
-                    const res = await EcoMining.apiFetch(`/api/limites/${id}`, {
-                        method: 'PUT',
-                        body: {
-                            valor_ideal: Number(fd.get('valor_ideal')),
-                            limite_atencao: Number(fd.get('limite_atencao')),
-                            limite_alerta: Number(fd.get('limite_alerta')),
-                            sla_atencao_horas: Number(fd.get('sla_atencao_horas')),
-                            sla_alerta_horas: Number(fd.get('sla_alerta_horas')),
-                        },
-                    });
-                    EcoMining.toast(res.mensagem);
-                } catch (err) {
-                    EcoMining.toast(err.message, 'erro');
-                }
-            });
-        });
+        preencherCamposParametro(Number(sel.value));
     }
 
     function trocarAba(tabId) {
@@ -305,22 +320,57 @@
             document.getElementById('modal-sns-titulo').textContent = 'Novo Sensor Virtual';
             document.getElementById('form-sensor-crud').reset();
             document.getElementById('sns-id').value = '';
-            document.getElementById('sns-codigo').disabled = false;
             EcoMining.openModal('modal-sensor-crud');
+            initSensorPickerMap(-6.065, -50.15);
+        });
+
+        const atualizarPinoPorInputs = () => {
+            if (!snsPickerMap || !snsPickerMarker) return;
+            const lat = Number(document.getElementById('sns-lat').value);
+            const lon = Number(document.getElementById('sns-lon').value);
+            if (Number.isFinite(lat) && Number.isFinite(lon)) {
+                snsPickerMarker.setLatLng([lat, lon]);
+                snsPickerMap.panTo([lat, lon]);
+            }
+        };
+        document.getElementById('sns-lat').addEventListener('change', atualizarPinoPorInputs);
+        document.getElementById('sns-lon').addEventListener('change', atualizarPinoPorInputs);
+
+        document.getElementById('sel-param-indicador').addEventListener('change', (e) => {
+            preencherCamposParametro(Number(e.target.value));
+        });
+
+        document.getElementById('form-parametro-unico').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const id = Number(document.getElementById('sel-param-indicador').value);
+            if (!id) return;
+            try {
+                const res = await EcoMining.apiFetch(`/api/limites/${id}`, {
+                    method: 'PUT',
+                    body: {
+                        valor_ideal: Number(document.getElementById('prm-ideal').value),
+                        limite_atencao: Number(document.getElementById('prm-atencao').value),
+                        limite_alerta: Number(document.getElementById('prm-alerta').value),
+                        sla_atencao_horas: Number(document.getElementById('prm-sla-atencao').value),
+                        sla_alerta_horas: Number(document.getElementById('prm-sla-alerta').value),
+                    },
+                });
+                EcoMining.toast(res.mensagem);
+                await carregarLimites();
+            } catch (err) {
+                EcoMining.toast(err.message, 'erro');
+            }
         });
 
         document.getElementById('form-sensor-crud').addEventListener('submit', async (e) => {
             e.preventDefault();
             const id = document.getElementById('sns-id').value;
             const body = {
-                codigo: document.getElementById('sns-codigo').value.trim(),
                 nome: document.getElementById('sns-nome').value.trim(),
                 tipo_sensor: document.getElementById('sns-tipo').value,
                 area_id: Number(document.getElementById('sns-area').value),
-                status_operacional: document.getElementById('sns-status').value,
                 latitude: Number(document.getElementById('sns-lat').value),
                 longitude: Number(document.getElementById('sns-lon').value),
-                bateria_pct: Number(document.getElementById('sns-bateria').value),
             };
             try {
                 if (id) {
@@ -345,8 +395,15 @@
                         method: 'POST',
                         body: { cenario: btn.dataset.cenario },
                     });
-                    document.getElementById('sim-console-output').textContent = `[${new Date().toLocaleTimeString('pt-BR')}] ${res.mensagem}`;
+                    const outEl = document.getElementById('sim-console-output');
+                    if (outEl) outEl.textContent = `[${new Date().toLocaleTimeString('pt-BR')}] ${res.mensagem}`;
                     EcoMining.toast(res.mensagem);
+                    const cardTitle = btn.closest('.sim-card')?.querySelector('h4')?.textContent?.trim() || 'Cenário Simulado';
+                    localStorage.setItem('ecomining_sim_alerta_popup', JSON.stringify({
+                        titulo: cardTitle,
+                        mensagem: res.mensagem,
+                        ts: Date.now(),
+                    }));
                     await carregarSensores();
                 } catch (err) {
                     EcoMining.toast(err.message, 'erro');
@@ -356,7 +413,7 @@
             });
         });
 
-        document.getElementById('form-injecao-custom').addEventListener('submit', async (e) => {
+        document.getElementById('form-injecao-custom')?.addEventListener('submit', async (e) => {
             e.preventDefault();
             try {
                 const res = await EcoMining.apiFetch('/api/admin/simulador/cenario', {
@@ -367,7 +424,8 @@
                         valor: Number(document.getElementById('sim-custom-valor').value),
                     },
                 });
-                document.getElementById('sim-console-output').textContent = `[${new Date().toLocaleTimeString('pt-BR')}] ${res.mensagem}`;
+                const outEl = document.getElementById('sim-console-output');
+                    if (outEl) outEl.textContent = `[${new Date().toLocaleTimeString('pt-BR')}] ${res.mensagem}`;
                 EcoMining.toast(res.mensagem);
                 document.getElementById('sim-custom-valor').value = '';
                 await carregarSensores();

@@ -37,9 +37,51 @@ use EcoMining\Service\TelemetriaIngestor;
 Autoloader::register();
 Env::load();
 
+header('X-Content-Type-Options: nosniff');
+header('X-Frame-Options: DENY');
+header('Referrer-Policy: strict-origin-when-cross-origin');
+header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0, private');
+header('Pragma: no-cache');
+header('Expires: 0');
+
 $uriPath = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
 
-// Suporte opcional ao servidor embutido do PHP (php -S localhost:8080 -t frontend backend/src/Config/FrontController.php)
+if (preg_match('#^(?:/frontend)?/pages/([a-zA-Z0-9_-]+\.html)$#', $uriPath, $pm) && $pm[1] !== 'login.html') {
+    AuthService::iniciarSessao();
+    $sessUser = isset($_SESSION['usuario']) && is_array($_SESSION['usuario']) ? $_SESSION['usuario'] : null;
+    $ultimaAtiv = (int) ($_SESSION['ultima_atividade'] ?? 0);
+    $fpAtual = hash('sha256', (string) ($_SERVER['HTTP_USER_AGENT'] ?? ''));
+    $fpSess = (string) ($_SESSION['fingerprint'] ?? '');
+
+    if ($sessUser === null || ($ultimaAtiv > 0 && (time() - $ultimaAtiv) > 1800) || ($fpSess !== '' && !hash_equals($fpSess, $fpAtual))) {
+        $_SESSION = [];
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            session_destroy();
+        }
+        header('Location: /pages/login.html', true, 302);
+        exit;
+    }
+
+    $_SESSION['ultima_atividade'] = time();
+    $pagina = $pm[1];
+    $perfil = (string) ($sessUser['perfil'] ?? '');
+    if (in_array($pagina, ['relatorios.html', 'usuarios.html'], true) && $perfil !== 'admin') {
+        header('Location: /pages/dashboard.html', true, 302);
+        exit;
+    }
+
+    $pagesRoot = realpath(dirname(__DIR__, 3) . '/frontend/pages');
+    $targetFile = $pagesRoot !== false ? realpath($pagesRoot . DIRECTORY_SEPARATOR . $pagina) : false;
+    if ($targetFile === false || $pagesRoot === false || !str_starts_with($targetFile, $pagesRoot) || !is_file($targetFile)) {
+        http_response_code(404);
+        exit;
+    }
+
+    header('Content-Type: text/html; charset=utf-8');
+    readfile($targetFile);
+    exit;
+}
+
 if (PHP_SAPI === 'cli-server' && !str_starts_with($uriPath, '/api')) {
     $frontendRoot = dirname(__DIR__, 3) . '/frontend';
     if ($uriPath === '/' || $uriPath === '') {
@@ -84,7 +126,6 @@ if ($method === 'OPTIONS') {
     exit;
 }
 
-// Normaliza rota removendo barra final extra
 $route = rtrim($uriPath, '/');
 if ($route === '') {
     $route = '/';
@@ -97,7 +138,6 @@ try {
         HttpResponse::json(['status' => 'ok', 'servico' => 'EcoMining IoT API', 'timestamp' => date('c')]);
     }
 
-    // Composicao de Dependencias (Injecao de Dependencia Explicita OO)
     $pdo = Database::getConnection();
 
     $usuarioRepo = new UsuarioRepository($pdo);
@@ -112,6 +152,14 @@ try {
     $notificacaoRepo = new NotificacaoRepository($pdo);
 
     $authService = new AuthService($usuarioRepo, $auditoriaRepo);
+
+    if (
+        in_array($method, ['POST', 'PUT', 'PATCH', 'DELETE'], true)
+        && $route !== '/api/auth/login'
+        && $route !== '/api/telemetria'
+    ) {
+        AuthService::validarCsrfToken();
+    }
     $geoCalculo = new GeoCalculo();
     $classificador = new ClassificadorRisco($limiteRepo, $leituraRepo, $areaRepo);
     $notificacaoService = new NotificacaoService($notificacaoRepo);
@@ -129,7 +177,6 @@ try {
     );
     $simulador = new SimuladorAmbiental($sensorRepo, $limiteRepo, $ingestor);
 
-    // 1. Autenticacao
     if (str_starts_with($route, '/api/auth')) {
         $ctrl = new AuthController($authService);
         if ($method === 'GET' && $route === '/api/auth/me') {
@@ -143,7 +190,6 @@ try {
         }
     }
 
-    // 2. Telemetria IoT & Replay de Crise
     if (str_starts_with($route, '/api/telemetria')) {
         $ctrl = new TelemetriaController($authService, $ingestor, $simulador, $leituraRepo, $sensorRepo);
         if ($method === 'GET' && $route === '/api/telemetria') {
@@ -160,7 +206,6 @@ try {
         }
     }
 
-    // 3. Dashboard Operacional & Comparativo entre Areas
     if (str_starts_with($route, '/api/dashboard')) {
         $ctrl = new DashboardController(
             $authService,
@@ -182,7 +227,6 @@ try {
         }
     }
 
-    // 4. Parque de Sensores IoT
     if (str_starts_with($route, '/api/sensores')) {
         $ctrl = new SensorController($authService, $sensorRepo, $areaRepo, $ingestor, $geoCalculo, $auditoriaRepo);
         if ($method === 'GET' && $route === '/api/sensores') {
@@ -193,6 +237,12 @@ try {
         }
         if ($method === 'POST' && $route === '/api/sensores') {
             $ctrl->criar();
+        }
+        if (preg_match('#^/api/sensores/(\d+)/manutencoes$#', $route, $m) && $method === 'GET') {
+            $ctrl->listarManutencoes((int) $m[1]);
+        }
+        if (preg_match('#^/api/sensores/(\d+)/status$#', $route, $m) && $method === 'POST') {
+            $ctrl->alterarStatus((int) $m[1]);
         }
         if (preg_match('#^/api/sensores/(\d+)$#', $route, $m)) {
             $id = (int) $m[1];
@@ -205,7 +255,6 @@ try {
         }
     }
 
-    // 5. Alertas, Acoes Corretivas (Checklist + Evidencias) e Central de Notificacoes
     if (
         str_starts_with($route, '/api/alertas')
         || str_starts_with($route, '/api/acoes')
@@ -256,7 +305,6 @@ try {
         }
     }
 
-    // 6. Areas Monitoradas e Reflorestamento
     if (str_starts_with($route, '/api/areas') || str_starts_with($route, '/api/reflorestamento')) {
         $ctrl = new AreaTalhaoController($authService, $areaRepo, $talhaoRepo, $auditoriaRepo);
         if ($method === 'GET' && $route === '/api/areas') {
@@ -288,7 +336,6 @@ try {
         }
     }
 
-    // 7. Configuracao de Limites e Simulacao Historica
     if (str_starts_with($route, '/api/limites')) {
         $ctrl = new LimiteController($authService, $limiteRepo, $leituraRepo, $areaRepo, $classificador, $auditoriaRepo);
         if ($method === 'GET' && $route === '/api/limites') {
@@ -302,7 +349,6 @@ try {
         }
     }
 
-    // 8. Relatorios e Trilha de Auditoria
     if (str_starts_with($route, '/api/relatorios') || str_starts_with($route, '/api/auditoria')) {
         $ctrl = new RelatorioAuditoriaController(
             $authService,
@@ -323,7 +369,6 @@ try {
         }
     }
 
-    // 9. Administracao & Console Simulador IoT
     if (str_starts_with($route, '/api/admin')) {
         $ctrl = new AdminSimuladorController(
             $pdo,
@@ -365,7 +410,6 @@ try {
     $httpCode = ($code >= 400 && $code <= 599) ? $code : 500;
     HttpResponse::error($e->getMessage(), $httpCode);
 } catch (Throwable $e) {
-    HttpResponse::error('Erro interno ao processar requisição no servidor EcoMining.', 500, [
-        'detalhe' => $e->getMessage(),
-    ]);
+    error_log('[EcoMining Error] ' . $e->getMessage());
+    HttpResponse::error('Erro interno ao processar requisição no servidor EcoMining.', 500);
 }

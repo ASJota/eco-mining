@@ -44,9 +44,6 @@ final class AlertaRepository
         return (int) $stmt->fetchColumn();
     }
 
-    /**
-     * Verifica se ja existe alerta aberto recente para o mesmo sensor e nivel (evita spam em ciclos curtos).
-     */
     public function existeAlertaAbertoRecente(int $sensorId, string $nivel, int $janelaMinutos = 20): bool
     {
         $stmt = $this->pdo->prepare(
@@ -67,9 +64,6 @@ final class AlertaRepository
         return (bool) $stmt->fetchColumn();
     }
 
-    /**
-     * @return array<int, array<string, mixed>>
-     */
     public function listar(?string $status = null, ?string $nivel = null, int $limit = 100): array
     {
         $conds = [];

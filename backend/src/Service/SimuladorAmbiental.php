@@ -9,9 +9,6 @@ use EcoMining\Repository\LimiteRepository;
 use EcoMining\Repository\SensorRepository;
 use InvalidArgumentException;
 
-/**
- * Motor OO de Simulacao Ambiental Inteligente & Console de Cenarios Ao Vivo (Admin).
- */
 final class SimuladorAmbiental
 {
     public function __construct(
@@ -21,12 +18,6 @@ final class SimuladorAmbiental
     ) {
     }
 
-    /**
-     * Gera payloads realistas para todos os sensores ativos e Online (sem persistir diretamente,
-     * permitindo envio via HTTP POST /api/telemetria pelo daemon ou ingestao interna).
-     *
-     * @return array<int, array<string, mixed>>
-     */
     public function gerarLoteTelemetriaRealista(): array
     {
         $sensores = $this->sensorRepo->listar();
@@ -66,9 +57,6 @@ final class SimuladorAmbiental
         return $lote;
     }
 
-    /**
-     * Executa um ciclo completo de simulacao ingerindo as leituras geradas.
-     */
     public function executarCicloAutomatico(): array
     {
         $lote = $this->gerarLoteTelemetriaRealista();
@@ -78,7 +66,6 @@ final class SimuladorAmbiental
             $resultados[] = $this->ingestor->ingerir($item, 'telemetria_auto');
         }
 
-        // Garante execucao do Watchdog mesmo se nenhum sensor estiver Online
         $watchdog = $this->ingestor->executarWatchdog();
 
         return [
@@ -88,9 +75,6 @@ final class SimuladorAmbiental
         ];
     }
 
-    /**
-     * Console de Simulacao de Cenarios (exclusivo Admin) para demonstracoes ao vivo.
-     */
     public function dispararCenario(string $cenario, array $opcoes = []): array
     {
         return match ($cenario) {
@@ -132,7 +116,6 @@ final class SimuladorAmbiental
         $sensor = $this->sensorRepo->buscarPorCodigo('SNS-THM-401') ?? $this->primeiroSensorDoTipo('temperatura_foco');
         $valor = round(mt_rand(6900, 8450) / 100, 2);
 
-        // Coordenada proxima a borda urbana de Parauapebas (Cidade Jardim) para demonstrar calculo geodesico
         $latFoco = -6.0605000;
         $lonFoco = -49.8789000;
 
@@ -198,7 +181,6 @@ final class SimuladorAmbiental
             throw new InvalidArgumentException('Nenhum sensor encontrado para simular queda de sinal.');
         }
 
-        // Forca bateria critica (1%) em sensor Online e roda o Watchdog imediatamente
         $this->sensorRepo->atualizarEstadoTelemetria(
             (int) $alvo->getId(),
             $alvo->getUltimoValor() ?? 20.0,
@@ -274,23 +256,17 @@ final class SimuladorAmbiental
         ];
     }
 
-    /**
-     * Passeio aleatorio com reversao suave a media (Ornstein-Uhlenbeck simplificado)
-     * para gerar curvas temporais realistas nos graficos.
-     */
     private function simularValorContinuo(Sensor $sensor, array $cfg, float $fatorSolar): float
     {
         $ideal = (float) $cfg['valor_ideal'] * $fatorSolar;
         $atencao = (float) $cfg['limite_atencao'];
         $anterior = $sensor->getUltimoValor() ?? $ideal;
 
-        // Reversao gradual em direcao a faixa operacional normal + variacao estocastica
         $alvoBase = ($ideal * 0.72) + ($atencao * 0.25);
         $deltaReversao = ($alvoBase - $anterior) * 0.28;
         $amplitudeRuido = max(1.2, ($atencao - $ideal) * 0.16);
         $ruido = (mt_rand(-100, 105) / 100.0) * $amplitudeRuido;
 
-        // Pequena chance (4%) de micro-pico operacional realista
         $pico = mt_rand(1, 100) <= 4 ? ($amplitudeRuido * 2.1) : 0.0;
 
         return round(max(1.0, $anterior + $deltaReversao + $ruido + $pico), 2);
@@ -298,7 +274,7 @@ final class SimuladorAmbiental
 
     private function simularCurvaBateria(float $atual, int $hora): float
     {
-        // Durante o dia (7h as 17h) painel fotovoltaico recarrega levemente; a noite drena
+
         $delta = ($hora >= 7 && $hora <= 17)
             ? (mt_rand(2, 12) / 100.0)
             : -(mt_rand(5, 18) / 100.0);

@@ -25,15 +25,11 @@ final class TelemetriaController
     ) {
     }
 
-    /**
-     * POST /api/telemetria — Recebe leitura unica ou lote de sensores virtuais IoT.
-     */
     public function ingerir(): never
     {
         $this->autorizarCanalIotOuSessao();
         $body = HttpResponse::readJsonBody();
 
-        // Suporta lote {"leituras": [...]} ou objeto unico {"codigo": "SNS-...", "valor": 42.5}
         if (isset($body['leituras']) && is_array($body['leituras'])) {
             $processadas = [];
             foreach ($body['leituras'] as $item) {
@@ -57,9 +53,6 @@ final class TelemetriaController
         ], 201);
     }
 
-    /**
-     * POST /api/telemetria/pulso — Executa um pulso de telemetria simulada realista sob demanda.
-     */
     public function pulsoSimulado(): never
     {
         $this->autorizarCanalIotOuSessao();
@@ -71,9 +64,6 @@ final class TelemetriaController
         ]);
     }
 
-    /**
-     * GET /api/telemetria — Lista historico recente de leituras com filtros.
-     */
     public function listar(): never
     {
         $this->authService->exigirAutenticacao();
@@ -93,10 +83,6 @@ final class TelemetriaController
         ]);
     }
 
-    /**
-     * GET /api/telemetria/replay?inicio=...&fim=...
-     * Constrói 25 quadros horários (últimas 24h) para animação do Modo Replay de Crise no mapa.
-     */
     public function replay(): never
     {
         $this->authService->exigirAutenticacao();
@@ -144,15 +130,12 @@ final class TelemetriaController
             }
         }
 
-        // Inicializa o estado inicial de cada sensor com sua primeira leitura conhecida para continuidade suave
         $estadoAcumulado = $sensoresBase;
         foreach ($leituras as $l) {
             $sid = (int) $l['sensor_id'];
             if (isset($estadoAcumulado[$sid]) && !isset($estadoAcumulado[$sid]['_init'])) {
                 $estadoAcumulado[$sid]['valor'] = (float) $l['valor'];
                 $estadoAcumulado[$sid]['classificacao'] = (string) $l['classificacao'];
-                $estadoAcumulado[$sid]['latitude'] = (float) $l['latitude'];
-                $estadoAcumulado[$sid]['longitude'] = (float) $l['longitude'];
                 $estadoAcumulado[$sid]['distancia_borda_m'] = $l['distancia_borda_m'];
                 $estadoAcumulado[$sid]['_init'] = true;
             }
@@ -173,6 +156,13 @@ final class TelemetriaController
             }
 
             $eventosNaHora = 0;
+            $rankSev = static fn (string $cls): int => match ($cls) {
+                'Alerta' => 2,
+                'Atencao' => 1,
+                default => 0,
+            };
+            $picoHora = [];
+
             while ($idxLeitura < $totalLeituras) {
                 $tsL = strtotime((string) $leituras[$idxLeitura]['lido_em']) ?: 0;
                 if ($tsL > $tsAlvo) {
@@ -181,11 +171,15 @@ final class TelemetriaController
                 $l = $leituras[$idxLeitura];
                 $sid = (int) $l['sensor_id'];
                 if (isset($estadoAcumulado[$sid])) {
-                    $estadoAcumulado[$sid]['valor'] = (float) $l['valor'];
-                    $estadoAcumulado[$sid]['classificacao'] = (string) $l['classificacao'];
-                    $estadoAcumulado[$sid]['latitude'] = (float) $l['latitude'];
-                    $estadoAcumulado[$sid]['longitude'] = (float) $l['longitude'];
-                    $estadoAcumulado[$sid]['distancia_borda_m'] = $l['distancia_borda_m'];
+                    $clsAtual = (string) $l['classificacao'];
+                    $rankAtual = $rankSev($clsAtual);
+                    $rankPrev = $picoHora[$sid] ?? -1;
+                    if ($rankAtual >= $rankPrev) {
+                        $picoHora[$sid] = $rankAtual;
+                        $estadoAcumulado[$sid]['valor'] = (float) $l['valor'];
+                        $estadoAcumulado[$sid]['classificacao'] = $clsAtual;
+                        $estadoAcumulado[$sid]['distancia_borda_m'] = $l['distancia_borda_m'];
+                    }
                 }
                 $eventosNaHora++;
                 $idxLeitura++;

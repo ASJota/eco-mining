@@ -6,9 +6,6 @@ namespace EcoMining\Domain;
 
 use DateTimeImmutable;
 
-/**
- * Entidade de Dominio: Acao Corretiva com SLA e Validacao Gerencial.
- */
 final class AcaoCorretiva
 {
     public const STATUS_VALIDOS = ['Pendente', 'Em curso', 'Concluida'];

@@ -4,9 +4,6 @@ declare(strict_types=1);
 
 namespace EcoMining\Domain;
 
-/**
- * Entidade de Dominio: Usuario do Sistema com RBAC (tecnico, gestor, admin).
- */
 final class Usuario
 {
     public const PERFIL_TECNICO = 'tecnico';

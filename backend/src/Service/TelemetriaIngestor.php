@@ -16,14 +16,6 @@ use EcoMining\Repository\UsuarioRepository;
 use InvalidArgumentException;
 use PDO;
 
-/**
- * Pipeline Central de Ingestao IoT:
- * 1. Valida sensor e calcula distancia geodesica (borda urbana / reserva)
- * 2. Classifica automaticamente (Normal / Atencao / Alerta)
- * 3. Persiste telemetria e atualiza saude do sensor
- * 4. Abre Alerta + Acao Corretiva com SLA e Timeline Imutavel em caso de desvio
- * 5. Recalcula IQA da area e executa Watchdog de sensores offline
- */
 final class TelemetriaIngestor
 {
     public function __construct(
@@ -40,9 +32,6 @@ final class TelemetriaIngestor
     ) {
     }
 
-    /**
-     * Ingere uma leitura unica de telemetria e executa toda a automacao de fluxo.
-     */
     public function ingerir(array $payload, string $origemPadrao = 'api_externa'): array
     {
         $sensor = $this->resolverSensor($payload);
@@ -117,7 +106,6 @@ final class TelemetriaIngestor
             $alertaGeradoId = null;
             $acaoGeradaId = null;
 
-            // Automacao de Fluxo: desvio (Atencao ou Alerta) gera Alerta e Acao Corretiva com SLA
             $forcarIncidente = ($origem === 'simulador_cenario');
             if (in_array($classificacao, ['Atencao', 'Alerta'], true)) {
                 $janelaDeduplicacao = $classificacao === 'Alerta' ? 15 : 45;
@@ -165,11 +153,6 @@ final class TelemetriaIngestor
         }
     }
 
-    /**
-     * Monitora a saude do parque de sensores (Watchdog) para detectar perda de sinal ou bateria esgotada.
-     *
-     * @return array<int, array<string, mixed>>
-     */
     public function executarWatchdog(): array
     {
         $expirados = $this->sensorRepo->buscarSensoresExpiradosWatchdog();
@@ -257,9 +240,6 @@ final class TelemetriaIngestor
         return $eventos;
     }
 
-    /**
-     * @return array{0: int, 1: int}
-     */
     private function abrirIncidenteAutomatico(
         int $leituraId,
         Sensor $sensor,

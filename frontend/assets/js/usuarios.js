@@ -1,8 +1,6 @@
-/**
- * EcoMining IoT — Tela Dedicada de Cadastro e Gestao de Usuarios (Exclusivo Admin)
- */
 (() => {
     let usuariosCache = [];
+    let editingUserAtivo = true;
 
     const DESCRICAO_PERFIL = {
         tecnico: '<strong>Técnico:</strong> opera ações SLA, checklist, fotos e vistorias.',
@@ -13,38 +11,7 @@
     async function carregarUsuarios() {
         const data = await EcoMining.apiFetch('/api/admin/usuarios');
         usuariosCache = data.usuarios || [];
-        renderKpis(usuariosCache);
         aplicarFiltroTabela();
-    }
-
-    function renderKpis(lista) {
-        const tecnicos = lista.filter((u) => u.perfil === 'tecnico').length;
-        const gestores = lista.filter((u) => u.perfil === 'gestor').length;
-        const admins = lista.filter((u) => u.perfil === 'admin').length;
-        const ativos = lista.filter((u) => u.ativo).length;
-
-        document.getElementById('usr-kpis').innerHTML = `
-            <div class="kpi-card">
-                <p class="kpi-label">Total de Contas</p>
-                <p class="kpi-value">${lista.length}</p>
-                <p class="kpi-meta">${ativos} ativas</p>
-            </div>
-            <div class="kpi-card">
-                <p class="kpi-label">Técnicos</p>
-                <p class="kpi-value">${tecnicos}</p>
-                <p class="kpi-meta">Operação de campo</p>
-            </div>
-            <div class="kpi-card">
-                <p class="kpi-label">Gestores</p>
-                <p class="kpi-value">${gestores}</p>
-                <p class="kpi-meta">Governança & SLA</p>
-            </div>
-            <div class="kpi-card">
-                <p class="kpi-label">Administradores</p>
-                <p class="kpi-value">${admins}</p>
-                <p class="kpi-meta">Engenharia & acessos</p>
-            </div>
-        `;
     }
 
     function aplicarFiltroTabela() {
@@ -63,48 +30,50 @@
     }
 
     function renderTabela(lista) {
-        const current = EcoMining.getUser();
         const tbody = document.getElementById('tbody-usuarios');
 
-        if (!lista.length) {
-            tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--slate-500)">Nenhum usuário encontrado.</td></tr>';
-            return;
-        }
-
-        tbody.innerHTML = lista.map((u) => {
-            const isSelf = current && current.id === u.id;
-            return `
+        EcoMining.paginarTabela({
+            tbodyId: 'tbody-usuarios',
+            itens: lista,
+            perPage: 10,
+            emptyHtml: '<tr><td colspan="6" style="text-align:center;color:var(--slate-500)">Nenhum usuário encontrado.</td></tr>',
+            renderLinha: (u) => `
                 <tr>
                     <td><strong>${EcoMining.escapeHtml(u.nome)}</strong></td>
                     <td>${EcoMining.escapeHtml(u.email)}</td>
-                    <td><span class="badge badge-info" style="text-transform:uppercase">${EcoMining.escapeHtml(u.perfil)}</span></td>
+                    <td><span class="badge badge-perfil" style="text-transform:uppercase">${EcoMining.escapeHtml(u.perfil)}</span></td>
                     <td>${u.ativo ? '<span class="badge badge-normal">Ativo</span>' : '<span class="badge badge-offline">Bloqueado</span>'}</td>
                     <td>${EcoMining.formatDateTime(u.ultimo_login)}</td>
                     <td>
-                        <div style="display:flex;gap:6px;flex-wrap:wrap">
-                            <button type="button" class="btn btn-secondary btn-sm btn-usr-edit" data-id="${u.id}">Editar</button>
-                            ${!isSelf ? `
-                                <button type="button" class="btn btn-secondary btn-sm btn-usr-toggle" data-id="${u.id}">
-                                    ${u.ativo ? 'Bloquear' : 'Ativar'}
-                                </button>
-                                <button type="button" class="btn btn-danger btn-sm btn-usr-del" data-id="${u.id}">Excluir</button>
-                            ` : '<span class="badge badge-neutral">Sua conta</span>'}
+                        <div style="display:flex;gap:6px;align-items:center">
+                            <button type="button" class="btn btn-secondary btn-icon btn-usr-edit" data-id="${u.id}" title="Editar usuário" aria-label="Editar usuário">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                            </button>
+                            <button type="button" class="btn btn-secondary btn-icon btn-usr-toggle" data-id="${u.id}" title="${u.ativo ? 'Bloquear usuário' : 'Ativar usuário'}" aria-label="${u.ativo ? 'Bloquear usuário' : 'Ativar usuário'}">
+                                ${u.ativo
+                                    ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>'
+                                    : '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>'}
+                            </button>
+                            <button type="button" class="btn btn-icon btn-icon-white btn-usr-del" data-id="${u.id}" title="Excluir usuário" aria-label="Excluir usuário">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
+                            </button>
                         </div>
                     </td>
                 </tr>
-            `;
-        }).join('');
+            `,
+            onRender: () => {
+                tbody.querySelectorAll('.btn-usr-edit').forEach((btn) => {
+                    btn.addEventListener('click', () => preencherFormularioEdicao(Number(btn.dataset.id)));
+                });
 
-        tbody.querySelectorAll('.btn-usr-edit').forEach((btn) => {
-            btn.addEventListener('click', () => preencherFormularioEdicao(Number(btn.dataset.id)));
-        });
+                tbody.querySelectorAll('.btn-usr-toggle').forEach((btn) => {
+                    btn.addEventListener('click', () => alternarStatusAtivo(Number(btn.dataset.id)));
+                });
 
-        tbody.querySelectorAll('.btn-usr-toggle').forEach((btn) => {
-            btn.addEventListener('click', () => alternarStatusAtivo(Number(btn.dataset.id)));
-        });
-
-        tbody.querySelectorAll('.btn-usr-del').forEach((btn) => {
-            btn.addEventListener('click', () => removerUsuario(Number(btn.dataset.id)));
+                tbody.querySelectorAll('.btn-usr-del').forEach((btn) => {
+                    btn.addEventListener('click', () => removerUsuario(Number(btn.dataset.id)));
+                });
+            },
         });
     }
 
@@ -116,7 +85,7 @@
         document.getElementById('usr-nome').value = u.nome;
         document.getElementById('usr-email').value = u.email;
         document.getElementById('usr-perfil').value = u.perfil;
-        document.getElementById('usr-ativo').value = u.ativo ? '1' : '0';
+        editingUserAtivo = Boolean(u.ativo);
 
         const senhaInput = document.getElementById('usr-senha');
         senhaInput.value = '';
@@ -125,20 +94,20 @@
 
         document.getElementById('usr-form-title').textContent = `Editando: ${u.nome}`;
         document.getElementById('btn-usr-submit').textContent = 'Salvar Alterações';
-        document.getElementById('btn-usr-limpar').style.display = 'inline-flex';
         document.getElementById('usr-role-hint').innerHTML = DESCRICAO_PERFIL[u.perfil] || '';
+        EcoMining.openModal('modal-usuario-crud');
         document.getElementById('usr-nome').focus();
     }
 
     function resetarFormulario() {
         document.getElementById('form-cadastro-usuario').reset();
         document.getElementById('usr-id').value = '';
+        editingUserAtivo = true;
         const senhaInput = document.getElementById('usr-senha');
         senhaInput.required = true;
         document.getElementById('lbl-usr-senha').textContent = 'Senha inicial (mín. 6 dígitos) *';
         document.getElementById('usr-form-title').textContent = 'Novo Usuário';
         document.getElementById('btn-usr-submit').textContent = 'Cadastrar Usuário';
-        document.getElementById('btn-usr-limpar').style.display = 'none';
         document.getElementById('usr-role-hint').innerHTML = DESCRICAO_PERFIL.tecnico;
     }
 
@@ -187,7 +156,10 @@
             document.getElementById('usr-role-hint').innerHTML = DESCRICAO_PERFIL[e.target.value] || '';
         });
 
-        document.getElementById('btn-usr-limpar').addEventListener('click', resetarFormulario);
+        document.getElementById('btn-novo-usuario').addEventListener('click', () => {
+            resetarFormulario();
+            EcoMining.openModal('modal-usuario-crud');
+        });
         document.getElementById('flt-usr-busca').addEventListener('input', aplicarFiltroTabela);
         document.getElementById('flt-usr-perfil').addEventListener('change', aplicarFiltroTabela);
 
@@ -201,7 +173,7 @@
                 nome: document.getElementById('usr-nome').value.trim(),
                 email: document.getElementById('usr-email').value.trim(),
                 perfil: document.getElementById('usr-perfil').value,
-                ativo: document.getElementById('usr-ativo').value === '1',
+                ativo: id ? editingUserAtivo : true,
                 senha: document.getElementById('usr-senha').value,
             };
 
@@ -214,6 +186,7 @@
                     EcoMining.toast('Usuário cadastrado com sucesso.');
                 }
                 resetarFormulario();
+                EcoMining.closeModal('modal-usuario-crud');
                 await carregarUsuarios();
             } catch (err) {
                 EcoMining.toast(err.message, 'erro');
@@ -224,7 +197,7 @@
 
         EcoMining.initShell({
             activePage: 'usuarios',
-            title: 'Usuários & Perfis',
+            title: 'Usuários',
             allowedRoles: ['admin'],
             onRefresh: carregarUsuarios,
         });

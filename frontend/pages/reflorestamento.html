@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-    <link rel="stylesheet" href="/assets/css/main.css?v=4.3" />
+    <link rel="stylesheet" href="/assets/css/main.css?v=4.6" />
 </head>
 <body>
     <div class="app-layout">
@@ -18,71 +18,48 @@
             <header id="app-topbar" class="topbar"></header>
 
             <main class="page-content">
-                <!-- Mapa da Regiao + Card de Informacoes Integrado -->
+
                 <section class="card ref-showcase-card">
                     <div class="ref-showcase-grid">
                         <div class="ref-map-wrap">
                             <div id="ref-map" class="ref-map"></div>
-                            <button id="ref-btn-sat" type="button" class="ref-map-sat-btn" title="Alternar entre Mapa e Satélite">
-                                <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                                    <circle cx="12" cy="12" r="10"></circle>
-                                    <path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
-                                </svg>
-                                <span id="ref-sat-label">Satélite</span>
-                            </button>
+                            <div class="ref-map-controls">
+                                <button id="btn-gerenciar-mapa" type="button" class="ref-map-sat-btn" style="display:none" title="Editar áreas no mapa">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                                    <span>Editar</span>
+                                </button>
+                                <button id="ref-btn-sat" type="button" class="ref-map-sat-btn" title="Alternar entre Mapa e Satélite">
+                                    <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                        <circle cx="12" cy="12" r="10"></circle>
+                                        <path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+                                    </svg>
+                                    <span id="ref-sat-label">Satélite</span>
+                                </button>
+                            </div>
                         </div>
 
                         <div class="ref-info-panel">
-                            <div style="display:flex;flex-direction:column;gap:10px">
-                                <select id="ref-area-select" class="form-control ref-area-select" aria-label="Selecionar área de reflorestamento"></select>
-                                <div id="ref-area-detalhe" style="display:flex;flex-direction:column;gap:10px"></div>
-                            </div>
+                            <select id="ref-area-select" class="form-control ref-area-select" aria-label="Selecionar área de reflorestamento"></select>
+                            <div id="ref-area-detalhe" style="display:flex;flex-direction:column;gap:12px"></div>
                             <div id="ref-resumo-geral" class="ref-summary-card"></div>
                         </div>
                     </div>
                 </section>
 
-                <!-- Barra Unificada: Abas + Acoes -->
-                <section class="card iot-toolbar-card" style="margin-bottom:0">
-                    <div class="card-body iot-toolbar-body">
-                        <div class="tab-bar">
-                            <button type="button" class="tab-btn active" data-ref-tab="talhoes">Talhões Plantados</button>
-                            <button type="button" class="tab-btn" data-ref-tab="vistorias">Vistorias de Campo</button>
-                        </div>
-                        <div class="iot-toolbar-controls">
-                            <button id="btn-nova-area" type="button" class="btn btn-secondary" style="display:none">+ Nova Área</button>
-                            <button id="btn-nova-vistoria" type="button" class="btn btn-secondary">+ Vistoria</button>
-                            <button id="btn-novo-talhao" type="button" class="btn btn-primary">+ Novo Talhão</button>
+                <section class="card">
+                    <div class="card-header" style="flex-wrap:wrap;gap:10px">
+                        <h2 class="card-title">Vistorias Realizadas</h2>
+                        <div style="display:flex;gap:8px;flex-wrap:wrap">
+                            <button id="btn-adicionar-area" type="button" class="btn btn-secondary btn-sm" style="display:none">+ Adicionar Área</button>
+                            <button id="btn-nova-vistoria" type="button" class="btn btn-primary btn-sm">+ Nova Vistoria</button>
                         </div>
                     </div>
-                </section>
-
-                <!-- Aba 1: Talhoes -->
-                <section id="sec-ref-talhoes" class="card">
-                    <div class="table-wrap">
-                        <table class="data-table">
-                            <thead>
-                                <tr>
-                                    <th>Talhão</th>
-                                    <th>Área</th>
-                                    <th>Plantado</th>
-                                    <th>Sobrevivência</th>
-                                    <th>Ação</th>
-                                </tr>
-                            </thead>
-                            <tbody id="tbody-talhoes"></tbody>
-                        </table>
-                    </div>
-                </section>
-
-                <!-- Aba 2: Vistorias -->
-                <section id="sec-ref-vistorias" class="card" style="display:none">
                     <div class="table-wrap">
                         <table class="data-table">
                             <thead>
                                 <tr>
                                     <th>Data</th>
-                                    <th>Talhão</th>
+                                    <th>Área / Setor</th>
                                     <th>Sobrevivência</th>
                                     <th>Observações</th>
                                 </tr>
@@ -95,123 +72,103 @@
         </div>
     </div>
 
-    <!-- Modal Novo Talhao -->
-    <div id="modal-talhao" class="modal-backdrop">
-        <div class="modal-panel">
-            <div class="modal-header">
-                <h3>Novo Talhão</h3>
-                <button type="button" class="modal-close" data-close-modal="modal-talhao">✕</button>
-            </div>
-            <form id="form-talhao" class="modal-body">
-                <div class="form-group">
-                    <label class="form-label">Área *</label>
-                    <select id="tal-area" class="form-control" required></select>
-                </div>
-                <div class="grid-2">
-                    <div class="form-group">
-                        <label class="form-label">Nome do Talhão *</label>
-                        <input id="tal-nome" type="text" class="form-control" required placeholder="Talhão N4-C" />
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label">Área Plantada (ha) *</label>
-                        <input id="tal-ha" type="number" step="0.01" min="0.1" class="form-control" required placeholder="14.5" />
-                    </div>
-                </div>
-                <div class="form-group">
-                    <label class="form-label">Espécies Nativas *</label>
-                    <input id="tal-especies" type="text" class="form-control" required placeholder="Castanheira, Ipê-amarelo, Jatobá" />
-                </div>
-                <div class="grid-2">
-                    <div class="form-group">
-                        <label class="form-label">Qtd. Mudas *</label>
-                        <input id="tal-mudas" type="number" min="1" value="15000" class="form-control" required />
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label">Data do Plantio *</label>
-                        <input id="tal-data" type="date" class="form-control" required />
-                    </div>
-                </div>
-                <button type="submit" class="btn btn-primary">Salvar Talhão</button>
-            </form>
-        </div>
-    </div>
-
-    <!-- Modal Vistoria -->
     <div id="modal-vistoria" class="modal-backdrop">
-        <div class="modal-panel">
+        <div class="modal-panel" style="max-width:560px">
             <div class="modal-header">
                 <h3>Registrar Vistoria</h3>
                 <button type="button" class="modal-close" data-close-modal="modal-vistoria">✕</button>
             </div>
-            <form id="form-vistoria" class="modal-body">
+            <form id="form-vistoria" class="modal-body" style="padding:20px 24px;gap:14px">
                 <div class="form-group">
-                    <label class="form-label">Talhão *</label>
-                    <select id="vis-talhao" class="form-control" required></select>
+                    <label class="form-label" for="vis-area">Área *</label>
+                    <select id="vis-area" class="form-control" required></select>
                 </div>
                 <div class="grid-2">
                     <div class="form-group">
-                        <label class="form-label">Sobrevivência (%) *</label>
+                        <label class="form-label" for="vis-taxa">Sobrevivência (%) *</label>
                         <input id="vis-taxa" type="number" step="0.1" min="0" max="100" value="93.5" class="form-control" required />
                     </div>
                     <div class="form-group">
-                        <label class="form-label">Altura Média (cm) *</label>
-                        <input id="vis-altura" type="number" step="0.1" min="0" value="115.0" class="form-control" required />
+                        <label class="form-label" for="vis-ha-plantada">Área Reflorestada (ha) *</label>
+                        <input id="vis-ha-plantada" type="number" step="0.01" min="0" class="form-control" required />
                     </div>
                 </div>
                 <div class="form-group">
-                    <label class="form-label">Observações *</label>
-                    <textarea id="vis-obs" class="form-control" required></textarea>
+                    <label class="form-label" for="vis-obs">Observações de Campo *</label>
+                    <textarea id="vis-obs" class="form-control" rows="3" style="min-height:84px" required placeholder="Descreva condições das mudas, solo, irrigação ou necessidade de replantio..."></textarea>
                 </div>
-                <button type="submit" class="btn btn-primary">Salvar Vistoria</button>
+                <div style="display:flex;justify-content:center;padding-top:4px">
+                    <button type="submit" class="btn btn-primary" style="padding:9px 22px">Salvar Vistoria</button>
+                </div>
             </form>
         </div>
     </div>
 
-    <!-- Modal Nova Area (Gestor / Admin) -->
-    <div id="modal-area-crud" class="modal-backdrop">
-        <div class="modal-panel">
+    <div id="modal-mapa-editor" class="modal-backdrop">
+        <div class="modal-panel modal-map-panel">
             <div class="modal-header">
-                <h3>Nova Área Monitorada</h3>
+                <h3>Editor de Áreas no Mapa</h3>
+                <button type="button" class="modal-close" data-close-modal="modal-mapa-editor">✕</button>
+            </div>
+            <div class="modal-map-body">
+                <div class="modal-map-toolbar">
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+                        <button id="exp-btn-new" type="button" class="btn btn-primary btn-sm">+ Nova Área</button>
+                        <button id="exp-btn-save" type="button" class="btn btn-primary btn-sm" style="display:none">Confirmar no Mapa</button>
+                        <button id="exp-btn-cancel" type="button" class="btn btn-secondary btn-sm" style="display:none">Cancelar</button>
+                    </div>
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+                        <button id="exp-btn-del" type="button" class="btn btn-secondary btn-sm" style="display:none">Excluir Área</button>
+                        <button id="exp-btn-clear" type="button" class="btn btn-secondary btn-sm">Limpar Áreas</button>
+                        <button id="exp-btn-sat" type="button" class="btn btn-secondary btn-sm">Satélite</button>
+                    </div>
+                </div>
+                <div id="exp-map" class="modal-map-canvas"></div>
+                <div id="exp-map-status" style="padding:8px 16px;background:var(--branco-card);border-top:1px solid var(--borda-tela);font-size:12px;color:#36524c;font-weight:500">
+                    Clique em uma área delimitada no mapa para editar seus limites ou excluir, ou clique em "+ Nova Área".
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="modal-area-crud" class="modal-backdrop">
+        <div class="modal-panel" style="max-width:540px">
+            <div class="modal-header">
+                <h3 id="modal-area-title">Confirmar Área Monitorada</h3>
                 <button type="button" class="modal-close" data-close-modal="modal-area-crud">✕</button>
             </div>
-            <form id="form-area-crud" class="modal-body">
+            <form id="form-area-crud" class="modal-body" style="padding:20px 24px;gap:14px">
+                <input id="area-edit-id" type="hidden" />
+                <input id="area-geojson" type="hidden" />
+                <input id="area-lat" type="hidden" />
+                <input id="area-lon" type="hidden" />
                 <div class="form-group">
-                    <label class="form-label">Nome *</label>
-                    <input id="area-nome" type="text" class="form-control" required />
+                    <label class="form-label" for="area-nome">Nome da Área *</label>
+                    <input id="area-nome" type="text" class="form-control" required placeholder="Ex: Cava Desativada Serra Norte" />
                 </div>
                 <div class="grid-2">
                     <div class="form-group">
-                        <label class="form-label">Tipo *</label>
+                        <label class="form-label" for="area-tipo">Tipo *</label>
                         <select id="area-tipo" class="form-control" required>
                             <option value="desativada">Área Desativada</option>
-                            <option value="operacional">Lavra Operacional</option>
                             <option value="reserva">Reserva Florestal</option>
-                            <option value="ponto_coleta">Ponto de Coleta</option>
-                            <option value="borda_urbana">Borda Urbana</option>
+                            <option value="operacional">Área Operacional</option>
                         </select>
                     </div>
                     <div class="form-group">
-                        <label class="form-label">Área Total (ha) *</label>
-                        <input id="area-ha" type="number" step="0.01" min="0" class="form-control" required />
+                        <label class="form-label" for="area-ha">Área Calculada (ha) *</label>
+                        <input id="area-ha" type="number" step="0.01" min="0.1" class="form-control" required />
                     </div>
                 </div>
-                <div class="grid-2">
-                    <div class="form-group">
-                        <label class="form-label">Latitude *</label>
-                        <input id="area-lat" type="number" step="0.000001" value="-6.058500" class="form-control" required />
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label">Longitude *</label>
-                        <input id="area-lon" type="number" step="0.000001" value="-49.903500" class="form-control" required />
-                    </div>
+                <div style="display:flex;justify-content:center;padding-top:4px">
+                    <button type="submit" class="btn btn-primary" style="padding:9px 22px">Confirmar e Salvar</button>
                 </div>
-                <button type="submit" class="btn btn-primary">Salvar Área</button>
             </form>
         </div>
     </div>
 
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    <script src="/assets/js/core.js?v=4.3"></script>
-    <script src="/assets/js/reflorestamento.js?v=4.3"></script>
+    <script src="/assets/js/core.js?v=4.6"></script>
+    <script src="/assets/js/reflorestamento.js?v=4.6"></script>
 </body>
 </html>
