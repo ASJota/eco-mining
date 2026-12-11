@@ -1,17 +1,17 @@
 -- ============================================================================
 -- EcoMining IoT — Carga Inicial (Seed) — Parauapebas / Serra dos Carajas (PA)
--- Senha padrao dos 3 perfis de demonstracao: 123456
 -- ============================================================================
 
 SET client_encoding = 'UTF8';
 SET timezone = 'America/Belem';
 
--- 1. Usuarios RBAC (Tecnico, Gestor e Admin) - Senha: 123456
+-- 1. Usuarios RBAC (Tecnico, Gestor e Admin)
+-- Senhas (min. 10 caracteres): Carlos@2026 | Marina@2026 | Fernanda@26 | Juliana@26
 INSERT INTO usuarios (id, nome, email, senha_hash, perfil, ativo) VALUES
-    (1, 'Carlos Silva', 'tecnico@ecomining.com.br', '$2y$12$uMK1GMGfCHJB3YFVbsJ.Pe.kCO85R25pw2.8lvXaC/5ygBC2Uf8iK', 'tecnico', TRUE),
-    (2, 'Marina Andrade', 'gestor@ecomining.com.br', '$2y$12$uMK1GMGfCHJB3YFVbsJ.Pe.kCO85R25pw2.8lvXaC/5ygBC2Uf8iK', 'gestor', TRUE),
-    (3, 'Fernanda Sousa', 'admin@ecomining.com.br', '$2y$12$uMK1GMGfCHJB3YFVbsJ.Pe.kCO85R25pw2.8lvXaC/5ygBC2Uf8iK', 'admin', TRUE),
-    (4, 'Juliana Paraense', 'campo.norte@ecomining.com.br', '$2y$12$uMK1GMGfCHJB3YFVbsJ.Pe.kCO85R25pw2.8lvXaC/5ygBC2Uf8iK', 'tecnico', TRUE);
+    (1, 'Carlos Silva', 'carlos.silva@ecomining.com.br', '$2y$12$bA732Xcirmpv8vUXKS.YJ.kHMwyNyAwvkMHrIyGTG9l3NBpJKBm/u', 'tecnico', TRUE),
+    (2, 'Marina Andrade', 'marina.andrade@ecomining.com.br', '$2y$12$KtsunTa0Iojk1i2cMFpZBOnY5oFqr8VL7MfHgrF2ZRRSQzaOad7cy', 'gestor', TRUE),
+    (3, 'Fernanda Sousa', 'fernanda.sousa@ecomining.com.br', '$2y$12$FLWaSmMePp8uPxq11vAYt.aN8dLG.Igt5HAHWNpGso/Wb/qPyOICC', 'admin', TRUE),
+    (4, 'Juliana Paraense', 'juliana.paraense@ecomining.com.br', '$2y$12$gGPYD8PzWrxrQBl7A8xxC.93mJHfuN9/OiGS5BGjXbeD.Q6cgTwES', 'tecnico', TRUE);
 
 SELECT setval('usuarios_id_seq', (SELECT MAX(id) FROM usuarios));
 

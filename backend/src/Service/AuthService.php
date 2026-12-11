@@ -151,7 +151,7 @@ final class AuthService
 
     public function exigirAutenticacao(): array
     {
-        $user = $this->usuarioAtual();
+        $user = $this->usuarioAtualAtualizado();
         if ($user === null) {
             HttpResponse::error('Autenticação obrigatória. Faça login para acessar este recurso.', 401);
         }

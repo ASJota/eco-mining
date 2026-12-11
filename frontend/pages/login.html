@@ -63,23 +63,6 @@
                         <button id="btn-submit-login" type="submit" class="btn btn-primary login-submit-btn">
                             Entrar
                         </button>
-
-                        <div class="login-divider">Ou acesse com perfil de demonstração</div>
-
-                        <div class="demo-grid">
-                            <button type="button" class="demo-card-btn" data-email="tecnico@ecomining.com.br">
-                                <strong style="font-size:12px;color:var(--verde-escuro)">Técnico</strong>
-                                <span style="font-size:10.5px;color:var(--slate-500)">Campo & SLA</span>
-                            </button>
-                            <button type="button" class="demo-card-btn" data-email="gestor@ecomining.com.br">
-                                <strong style="font-size:12px;color:var(--verde-escuro)">Gestor</strong>
-                                <span style="font-size:10.5px;color:var(--slate-500)">Áreas & MTTR</span>
-                            </button>
-                            <button type="button" class="demo-card-btn" data-email="admin@ecomining.com.br">
-                                <strong style="font-size:12px;color:var(--verde-claro)">Admin</strong>
-                                <span style="font-size:10.5px;color:var(--slate-500)">Simulador IoT</span>
-                            </button>
-                        </div>
                     </form>
                 </div>
 
@@ -212,16 +195,6 @@
         document.getElementById('btn-toggle-senha').addEventListener('click', () => {
             const input = document.getElementById('senha');
             input.type = input.type === 'password' ? 'text' : 'password';
-        });
-
-        // Preenchimento rapido das contas de demonstracao
-        document.querySelectorAll('.demo-card-btn').forEach((btn) => {
-            btn.addEventListener('click', () => {
-                document.querySelectorAll('.demo-card-btn').forEach((b) => b.classList.remove('active'));
-                btn.classList.add('active');
-                document.getElementById('email').value = btn.dataset.email;
-                document.getElementById('senha').value = '123456';
-            });
         });
 
         document.getElementById('form-login').addEventListener('submit', async (e) => {

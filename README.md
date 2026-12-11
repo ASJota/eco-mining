@@ -29,6 +29,12 @@ Na primeira execução, o container PostgreSQL aplica automaticamente o schema c
 | **Técnico** | `tecnico@ecomining.com.br` | `123456` | Dashboard, Mapa, Central IoT, aceite/evolução de Ações Corretivas (`Pendente` → `Em curso` → `Concluída`) com diário de bordo imutável e registro de talhões/vistorias florestais. |
 | **Gestor** | `gestor@ecomining.com.br` | `123456` | Tudo do Técnico + CRUD de Áreas Monitoradas/Polígonos, parametrização de Limites e SLAs, delegação/homologação de Ações Corretivas e Relatórios/Auditoria (CSV/PDF). |
 | **Admin** | `admin@ecomining.com.br` | `123456` | Tudo do Gestor + CRUD completo de Usuários/Perfis, provisionamento do Parque de Sensores Virtuais, **Console Simulador de Cenários Ao Vivo** e logs do sistema. |
+| Perfil | Usuário | E-mail | Senha | Permissões Principais |
+| :--- | :--- | :--- | :--- | :--- |
+| **Técnico** | Carlos Silva | `carlos.silva@ecomining.com.br` | `Carlos@2026` | Dashboard, Mapa, Central IoT, aceite/evolução de Ações Corretivas (`Pendente` → `Em curso` → `Concluída`) com diário de bordo imutável e registro de talhões/vistorias florestais. |
+| **Técnico** | Juliana Paraense | `juliana.paraense@ecomining.com.br` | `Juliana@26` | Mesmo nível operacional do Técnico para atuação em campo e vistorias florestais. |
+| **Gestor** | Marina Andrade | `marina.andrade@ecomining.com.br` | `Marina@2026` | Tudo do Técnico + CRUD de Áreas Monitoradas/Polígonos, parametrização de Limites e SLAs, delegação/homologação de Ações Corretivas e Relatórios/Auditoria (CSV/PDF). |
+| **Admin** | Fernanda Sousa | `fernanda.sousa@ecomining.com.br` | `Fernanda@26` | Tudo do Gestor + CRUD completo de Usuários/Perfis, provisionamento do Parque de Sensores Virtuais, **Console Simulador de Cenários Ao Vivo** e logs do sistema. |
 
 > **Credenciais do pgAdmin 4 (`http://localhost:5050`):**
 > - **Login:** `admin@ecomining.com.br` | **Senha:** `admin123`

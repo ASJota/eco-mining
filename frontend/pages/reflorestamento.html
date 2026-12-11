@@ -81,7 +81,6 @@
         <div class="modal-panel">
             <div class="modal-header">
                 <h3>Novo Talhão</h3>
-                <button type="button" class="modal-close" data-close-modal="modal-talhao">✕</button>
             </div>
             <form id="form-talhao" class="modal-body">
                 <div class="form-group">
@@ -112,7 +111,10 @@
                         <input id="tal-data" type="date" class="form-control" required />
                     </div>
                 </div>
-                <button type="submit" class="btn btn-primary">Salvar Talhão</button>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-secondary" data-close-modal="modal-talhao">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Salvar Talhão</button>
+                </div>
             </form>
         </div>
     </div>
@@ -122,7 +124,6 @@
         <div class="modal-panel">
             <div class="modal-header">
                 <h3>Registrar Vistoria</h3>
-                <button type="button" class="modal-close" data-close-modal="modal-vistoria">✕</button>
             </div>
             <form id="form-vistoria" class="modal-body">
                 <div class="form-group">
@@ -143,7 +144,10 @@
                     <label class="form-label">Observações *</label>
                     <textarea id="vis-obs" class="form-control" required></textarea>
                 </div>
-                <button type="submit" class="btn btn-primary">Salvar Vistoria</button>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-secondary" data-close-modal="modal-vistoria">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Salvar Vistoria</button>
+                </div>
             </form>
         </div>
     </div>
@@ -153,7 +157,6 @@
         <div class="modal-panel">
             <div class="modal-header">
                 <h3>Nova Área Monitorada</h3>
-                <button type="button" class="modal-close" data-close-modal="modal-area-crud">✕</button>
             </div>
             <form id="form-area-crud" class="modal-body">
                 <div class="form-group">
@@ -186,7 +189,10 @@
                         <input id="area-lon" type="number" step="0.000001" value="-49.903500" class="form-control" required />
                     </div>
                 </div>
-                <button type="submit" class="btn btn-primary">Salvar Área</button>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-secondary" data-close-modal="modal-area-crud">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Salvar Área</button>
+                </div>
             </form>
         </div>
     </div>

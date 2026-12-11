@@ -13,38 +13,7 @@
     async function carregarUsuarios() {
         const data = await EcoMining.apiFetch('/api/admin/usuarios');
         usuariosCache = data.usuarios || [];
-        renderKpis(usuariosCache);
         aplicarFiltroTabela();
-    }
-
-    function renderKpis(lista) {
-        const tecnicos = lista.filter((u) => u.perfil === 'tecnico').length;
-        const gestores = lista.filter((u) => u.perfil === 'gestor').length;
-        const admins = lista.filter((u) => u.perfil === 'admin').length;
-        const ativos = lista.filter((u) => u.ativo).length;
-
-        document.getElementById('usr-kpis').innerHTML = `
-            <div class="kpi-card">
-                <p class="kpi-label">Total de Contas</p>
-                <p class="kpi-value">${lista.length}</p>
-                <p class="kpi-meta">${ativos} ativas</p>
-            </div>
-            <div class="kpi-card">
-                <p class="kpi-label">Técnicos</p>
-                <p class="kpi-value">${tecnicos}</p>
-                <p class="kpi-meta">Operação de campo</p>
-            </div>
-            <div class="kpi-card">
-                <p class="kpi-label">Gestores</p>
-                <p class="kpi-value">${gestores}</p>
-                <p class="kpi-meta">Governança & SLA</p>
-            </div>
-            <div class="kpi-card">
-                <p class="kpi-label">Administradores</p>
-                <p class="kpi-value">${admins}</p>
-                <p class="kpi-meta">Engenharia & acessos</p>
-            </div>
-        `;
     }
 
     function aplicarFiltroTabela() {
@@ -62,6 +31,11 @@
         renderTabela(filtrados);
     }
 
+    const ICON_EDIT = '<svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>';
+    const ICON_LOCK_CLOSED = '<svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path></svg>';
+    const ICON_LOCK_OPEN = '<svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M8 11V7a4 4 0 118 0m-4 8v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2z"></path></svg>';
+    const ICON_TRASH = '<svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>';
+
     function renderTabela(lista) {
         const current = EcoMining.getUser();
         const tbody = document.getElementById('tbody-usuarios');
@@ -73,6 +47,8 @@
 
         tbody.innerHTML = lista.map((u) => {
             const isSelf = current && current.id === u.id;
+            const toggleLabel = u.ativo ? 'Bloquear' : 'Ativar';
+            const toggleIcon = u.ativo ? ICON_LOCK_CLOSED : ICON_LOCK_OPEN;
             return `
                 <tr>
                     <td><strong>${EcoMining.escapeHtml(u.nome)}</strong></td>
@@ -81,14 +57,12 @@
                     <td>${u.ativo ? '<span class="badge badge-normal">Ativo</span>' : '<span class="badge badge-offline">Bloqueado</span>'}</td>
                     <td>${EcoMining.formatDateTime(u.ultimo_login)}</td>
                     <td>
-                        <div style="display:flex;gap:6px;flex-wrap:wrap">
-                            <button type="button" class="btn btn-secondary btn-sm btn-usr-edit" data-id="${u.id}">Editar</button>
+                        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+                            <button type="button" class="btn btn-secondary btn-icon btn-usr-edit" data-id="${u.id}" title="Editar" aria-label="Editar">${ICON_EDIT}</button>
                             ${!isSelf ? `
-                                <button type="button" class="btn btn-secondary btn-sm btn-usr-toggle" data-id="${u.id}">
-                                    ${u.ativo ? 'Bloquear' : 'Ativar'}
-                                </button>
-                                <button type="button" class="btn btn-danger btn-sm btn-usr-del" data-id="${u.id}">Excluir</button>
-                            ` : '<span class="badge badge-neutral">Sua conta</span>'}
+                                <button type="button" class="btn btn-secondary btn-icon btn-usr-toggle" data-id="${u.id}" title="${toggleLabel}" aria-label="${toggleLabel}">${toggleIcon}</button>
+                                <button type="button" class="btn btn-danger btn-icon btn-usr-del" data-id="${u.id}" title="Excluir" aria-label="Excluir">${ICON_TRASH}</button>
+                            ` : ''}
                         </div>
                     </td>
                 </tr>
@@ -125,9 +99,9 @@
 
         document.getElementById('usr-form-title').textContent = `Editando: ${u.nome}`;
         document.getElementById('btn-usr-submit').textContent = 'Salvar Alterações';
-        document.getElementById('btn-usr-limpar').style.display = 'inline-flex';
         document.getElementById('usr-role-hint').innerHTML = DESCRICAO_PERFIL[u.perfil] || '';
-        document.getElementById('usr-nome').focus();
+        EcoMining.openModal('modal-usuario-crud');
+        setTimeout(() => document.getElementById('usr-nome').focus(), 40);
     }
 
     function resetarFormulario() {
@@ -138,7 +112,6 @@
         document.getElementById('lbl-usr-senha').textContent = 'Senha inicial (mín. 6 dígitos) *';
         document.getElementById('usr-form-title').textContent = 'Novo Usuário';
         document.getElementById('btn-usr-submit').textContent = 'Cadastrar Usuário';
-        document.getElementById('btn-usr-limpar').style.display = 'none';
         document.getElementById('usr-role-hint').innerHTML = DESCRICAO_PERFIL.tecnico;
     }
 
@@ -182,7 +155,11 @@
             document.getElementById('usr-role-hint').innerHTML = DESCRICAO_PERFIL[e.target.value] || '';
         });
 
-        document.getElementById('btn-usr-limpar').addEventListener('click', resetarFormulario);
+        document.getElementById('btn-novo-usuario').addEventListener('click', () => {
+            resetarFormulario();
+            EcoMining.openModal('modal-usuario-crud');
+            setTimeout(() => document.getElementById('usr-nome').focus(), 40);
+        });
         document.getElementById('flt-usr-busca').addEventListener('input', aplicarFiltroTabela);
         document.getElementById('flt-usr-perfil').addEventListener('change', aplicarFiltroTabela);
 
@@ -208,6 +185,7 @@
                     await EcoMining.apiFetch('/api/admin/usuarios', { method: 'POST', body });
                     EcoMining.toast('Usuário cadastrado com sucesso.');
                 }
+                EcoMining.closeModal('modal-usuario-crud');
                 resetarFormulario();
                 await carregarUsuarios();
             } catch (err) {
@@ -219,7 +197,7 @@
 
         EcoMining.initShell({
             activePage: 'usuarios',
-            title: 'Usuários & Perfis',
+            title: 'Usuários',
             allowedRoles: ['admin'],
             onRefresh: carregarUsuarios,
         });
